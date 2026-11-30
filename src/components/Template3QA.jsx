@@ -3,6 +3,76 @@ import { DarkPolygonMeshOverlay } from './HardwareLogos';
 import { HelpCircle, ShieldCheck } from 'lucide-react';
 import { getDerivedColors, rgbToHex } from '../utils/colorUtils';
 
+const T3_RATIO_CONFIG = {
+  '1:1': {
+    container: 'w-[960px] h-[960px] p-8',
+    viewBox: '0 0 960 960',
+    laserRightStart: 680,
+    laserRightEnd: 920,
+    headerScale: '',
+    plaquePad: 'px-8 py-2',
+    plaqueInnerPad: 'px-8 py-1.5',
+    titleClass: 'text-[38px]',
+    subTitleClass: 'text-[13px] tracking-[0.24em] mt-2',
+    cardWrapClass: 'my-3',
+    cardPadClass: 'p-6',
+    listClass: 'space-y-4',
+    questionClass: 'text-[17px]',
+    answerClass: 'text-[14px] leading-snug',
+    footerClass: 'h-[65px]'
+  },
+  '3:4': {
+    container: 'w-[900px] h-[1200px] p-9',
+    viewBox: '0 0 900 1200',
+    laserRightStart: 620,
+    laserRightEnd: 860,
+    headerScale: '',
+    plaquePad: 'px-8 py-2',
+    plaqueInnerPad: 'px-8 py-1.5',
+    titleClass: 'text-[40px]',
+    subTitleClass: 'text-[13.5px] tracking-[0.24em] mt-2',
+    cardWrapClass: 'my-4',
+    cardPadClass: 'h-full p-7 flex items-center',
+    listClass: 'space-y-6 w-full',
+    questionClass: 'text-[19px]',
+    answerClass: 'text-[15px] leading-relaxed',
+    footerClass: 'h-[72px]'
+  },
+  '16:9': {
+    container: 'w-[1280px] h-[720px] px-8 py-5',
+    viewBox: '0 0 1280 720',
+    laserRightStart: 980,
+    laserRightEnd: 1240,
+    headerScale: 'scale-[0.88]',
+    plaquePad: 'px-6 py-1.5',
+    plaqueInnerPad: 'px-7 py-1',
+    titleClass: 'text-[33px]',
+    subTitleClass: 'text-[12px] tracking-[0.22em] mt-1.5',
+    cardWrapClass: 'my-2',
+    cardPadClass: 'h-full p-5 flex items-center',
+    listClass: 'grid grid-cols-2 gap-x-8 gap-y-3.5 w-full',
+    questionClass: 'text-[15.5px]',
+    answerClass: 'text-[12.5px] leading-snug',
+    footerClass: 'h-[48px]'
+  },
+  '2:1': {
+    container: 'w-[1400px] h-[700px] px-8 py-4',
+    viewBox: '0 0 1400 700',
+    laserRightStart: 1080,
+    laserRightEnd: 1360,
+    headerScale: 'scale-[0.84]',
+    plaquePad: 'px-6 py-1',
+    plaqueInnerPad: 'px-7 py-1',
+    titleClass: 'text-[30px]',
+    subTitleClass: 'text-[11.5px] tracking-[0.2em] mt-1',
+    cardWrapClass: 'my-2',
+    cardPadClass: 'h-full p-5 flex items-center',
+    listClass: 'grid grid-cols-3 gap-x-6 gap-y-4 w-full',
+    questionClass: 'text-[15px]',
+    answerClass: 'text-[12px] leading-snug',
+    footerClass: 'h-[46px]'
+  }
+};
 
 export default function Template3QA({
   t3Data,
@@ -15,6 +85,8 @@ export default function Template3QA({
   ReadyStockRibbon
 }) {
   const isPolygon = t3Data.themeStyle === 'darkPolygon';
+  const ratio = t3Data?.aspectRatio || '1:1';
+  const cfg = T3_RATIO_CONFIG[ratio] || T3_RATIO_CONFIG['1:1'];
 
   const primaryDerived = getDerivedColors(t3Data.colors?.primary || { r: 223, g: 189, b: 112 });
   const meshRgb = t3Data.colors?.mesh || { r: 56, g: 189, b: 248 };
@@ -32,7 +104,7 @@ export default function Template3QA({
     <div
       ref={posterRef}
       style={{ backgroundColor: bgHex }}
-      className={`w-[960px] h-[960px] relative overflow-hidden select-none flex flex-col justify-between p-8`}
+      className={`${cfg.container} relative overflow-hidden select-none flex flex-col justify-between`}
     >
       {/* Custom BG Overlay */}
       {t3Data.customBgOverlay && (
@@ -75,9 +147,17 @@ export default function Template3QA({
         />
 
         {/* Golden Laser Accents */}
-        <svg viewBox="0 0 960 960" className="w-full h-full absolute inset-0 opacity-40">
+        <svg viewBox={cfg.viewBox} className="w-full h-full absolute inset-0 opacity-40">
           <line x1="40" y1="90" x2="280" y2="90" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="4 4" />
-          <line x1="680" y1="90" x2="920" y2="90" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="4 4" />
+          <line
+            x1={cfg.laserRightStart}
+            y1="90"
+            x2={cfg.laserRightEnd}
+            y2="90"
+            stroke={primaryDerived.base}
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
+          />
         </svg>
 
         {showParticles && (
@@ -105,26 +185,28 @@ export default function Template3QA({
       {/* ROW 1: HEADER WITH BRAND LOGO, 3D TITLE & RIBBON */}
       <div className="relative z-10">
         <div className="flex items-start justify-between">
-          <JagoGamesCrestLogo
-            brandName={t3Data.brandName}
-            customLogo={t3Data.logoCustom}
-            logoZoom={t3Data.logoZoom}
-            logoX={t3Data.logoX}
-            logoY={t3Data.logoY}
-            logoFit={t3Data.logoFit || 'contain'}
-            primaryDerived={primaryDerived}
-            onClick={() => {
-              if (setSelectedSlot) setSelectedSlot({ template: 't3', type: 'logo' });
-              triggerSlotUpload({ template: 't3', type: 'logo' });
-            }}
-          />
+          <div className={cfg.headerScale ? `${cfg.headerScale} origin-top-left` : ''}>
+            <JagoGamesCrestLogo
+              brandName={t3Data.brandName}
+              customLogo={t3Data.logoCustom}
+              logoZoom={t3Data.logoZoom}
+              logoX={t3Data.logoX}
+              logoY={t3Data.logoY}
+              logoFit={t3Data.logoFit || 'contain'}
+              primaryDerived={primaryDerived}
+              onClick={() => {
+                if (setSelectedSlot) setSelectedSlot({ template: 't3', type: 'logo' });
+                triggerSlotUpload({ template: 't3', type: 'logo' });
+              }}
+            />
+          </div>
 
           {/* Center 3D Plaque / Heading */}
           <div className="flex flex-col items-center -mt-2">
             <div className="relative drop-shadow-[0_10px_20px_rgba(0,0,0,0.95)]">
-              <div className="px-8 py-2 rounded-full gold-metallic-rim p-[2px] shadow-lg">
+              <div className={`${cfg.plaquePad} rounded-full gold-metallic-rim p-[2px] shadow-lg`}>
                 <div
-                  className="bg-slate-950/90 px-8 py-1.5 rounded-full flex items-center gap-3 border"
+                  className={`bg-slate-950/90 ${cfg.plaqueInnerPad} rounded-full flex items-center gap-3 border`}
                   style={{ borderColor: `${primaryDerived.base}55` }}
                 >
                   <HelpCircle className="w-6 h-6" style={{ color: primaryDerived.light }} />
@@ -134,7 +216,7 @@ export default function Template3QA({
                     onBlur={(e) =>
                       setT3Data({ ...t3Data, mainTitle: e.currentTarget.textContent })
                     }
-                    className="font-luxury font-black text-[38px] gold-3d-heading tracking-[0.12em] uppercase leading-none outline-none cursor-text"
+                    className={`font-luxury font-black ${cfg.titleClass} gold-3d-heading tracking-[0.12em] uppercase leading-none outline-none cursor-text`}
                   >
                     {t3Data.mainTitle}
                   </h1>
@@ -149,26 +231,28 @@ export default function Template3QA({
                 setT3Data({ ...t3Data, subTitle: e.currentTarget.textContent })
               }
               style={{ color: primaryDerived.light }}
-              className="font-serif-title font-semibold text-[13px] tracking-[0.24em] uppercase mt-2 outline-none cursor-text drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+              className={`font-serif-title font-semibold ${cfg.subTitleClass} uppercase outline-none cursor-text drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]`}
             >
               {t3Data.subTitle}
             </p>
           </div>
 
-          <ReadyStockRibbon
-            line1={t3Data.ribbonLine1}
-            line2={t3Data.ribbonLine2}
-            primaryDerived={primaryDerived}
-            onEditLine1={(v) => setT3Data({ ...t3Data, ribbonLine1: v })}
-            onEditLine2={(v) => setT3Data({ ...t3Data, ribbonLine2: v })}
-          />
+          <div className={cfg.headerScale ? `${cfg.headerScale} origin-top-right` : ''}>
+            <ReadyStockRibbon
+              line1={t3Data.ribbonLine1}
+              line2={t3Data.ribbonLine2}
+              primaryDerived={primaryDerived}
+              onEditLine1={(v) => setT3Data({ ...t3Data, ribbonLine1: v })}
+              onEditLine2={(v) => setT3Data({ ...t3Data, ribbonLine2: v })}
+            />
+          </div>
         </div>
       </div>
 
-      {/* ROW 2: MAIN Q&A CENTRAL CARD (Elevated with Glassmorphism & Metallic Borders) */}
-      <div className="relative z-10 flex-1 my-3 flex flex-col justify-center">
+      {/* ROW 2: MAIN Q&A CENTRAL CARD */}
+      <div className={`relative z-10 flex-1 ${cfg.cardWrapClass} flex flex-col justify-center`}>
         <div
-          className="w-full bg-[#0c111e]/90 backdrop-blur-md rounded-2xl p-6 border shadow-[0_20px_50px_rgba(0,0,0,0.95)] relative overflow-hidden"
+          className={`w-full bg-[#0c111e]/90 backdrop-blur-md rounded-2xl ${cfg.cardPadClass} border shadow-[0_20px_50px_rgba(0,0,0,0.95)] relative overflow-hidden`}
           style={{ borderColor: `${primaryDerived.base}44` }}
         >
           {/* Subtle Top & Bottom Gold Edge Shimmer */}
@@ -185,8 +269,8 @@ export default function Template3QA({
             }}
           />
 
-          {/* 6 Questions & Answers List */}
-          <div className="space-y-4">
+          {/* Questions & Answers List */}
+          <div className={cfg.listClass}>
             {t3Data.qas.map((item, idx) => (
               <div
                 key={item.id || idx}
@@ -207,7 +291,7 @@ export default function Template3QA({
                   suppressContentEditableWarning
                   onBlur={(e) => updateQA(idx, 'question', e.currentTarget.textContent)}
                   style={{ color: primaryDerived.light }}
-                  className="font-sans font-bold text-[17px] tracking-wide outline-none cursor-text leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+                  className={`font-sans font-bold ${cfg.questionClass} tracking-wide outline-none cursor-text leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]`}
                 >
                   {item.question}
                 </div>
@@ -217,7 +301,7 @@ export default function Template3QA({
                   contentEditable
                   suppressContentEditableWarning
                   onBlur={(e) => updateQA(idx, 'answer', e.currentTarget.textContent)}
-                  className="font-sans font-medium text-[14px] text-slate-200/95 leading-snug mt-1 outline-none cursor-text"
+                  className={`font-sans font-medium ${cfg.answerClass} text-slate-200/95 mt-1 outline-none cursor-text`}
                 >
                   {item.answer}
                 </div>
@@ -228,7 +312,7 @@ export default function Template3QA({
       </div>
 
       {/* ROW 3: FOOTER BRAND SEAL & GUARANTEE BANNER */}
-      <div className="relative z-10 flex items-center justify-between h-[65px] px-2">
+      <div className={`relative z-10 flex items-center justify-between ${cfg.footerClass} px-2`}>
         {/* Left Side: Guarantee Badge */}
         <div className="flex items-center gap-2" style={{ color: primaryDerived.light }}>
           <ShieldCheck className="w-5 h-5" style={{ color: primaryDerived.light }} />

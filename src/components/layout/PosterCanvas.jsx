@@ -44,6 +44,14 @@ export default function PosterCanvas({
         activeTemplate={activeTemplate}
         t1Data={t1Data}
         setT1Data={setT1Data}
+        t2Data={t2Data}
+        setT2Data={setT2Data}
+        t3Data={t3Data}
+        setT3Data={setT3Data}
+        t4Data={t4Data}
+        setT4Data={setT4Data}
+        t5Data={t5Data}
+        setT5Data={setT5Data}
       />
 
       {/* SCALABLE POSTER ARTBOARD */}

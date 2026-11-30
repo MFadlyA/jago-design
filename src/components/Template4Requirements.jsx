@@ -8,6 +8,200 @@ import {
 import { Cpu, Monitor, ShieldCheck } from 'lucide-react';
 import { getDerivedColors, rgbToHex } from '../utils/colorUtils';
 
+const SPEC_FIELDS = [
+  { key: 'os', label: 'OS:' },
+  { key: 'processor', label: 'PROSESOR / CPU:' },
+  { key: 'memory', label: 'MEMORI / RAM:' },
+  { key: 'graphics', label: 'GRAFIS / GPU:' },
+  { key: 'directx', label: 'DIRECTX:' },
+  { key: 'network', label: 'JARINGAN:' },
+  { key: 'storage', label: 'PENYIMPANAN:', fullSpanInGrid: true }
+];
+
+const T4_RATIO_CONFIG = {
+  '1:1': {
+    size: 'w-[960px] h-[960px]',
+    luxuryPad: 'p-8',
+    retroPad: 'p-7',
+    retroInnerPad: 'p-5',
+    viewBox: '0 0 960 960',
+    headerSpace: 'space-y-4',
+    logoScale: '',
+    ribbonScale: '',
+    plaquePad: 'px-8 py-2',
+    plaqueInnerPad: 'px-6 py-1.5',
+    titleTextClass: 'text-[28px]',
+    retroTitleTextClass: 'text-[20px]',
+    subTitleClass: 'text-[12px] mt-1',
+    hwStripClass: 'gap-3 px-4 py-2.5',
+    hwScale: '',
+    panelsWrapClass: 'grid-cols-2 gap-5 my-3',
+    panelPad: 'p-5',
+    panelTitleClass: 'text-[20px]',
+    retroPanelTitleClass: 'text-[15px]',
+    specListClass: 'space-y-3.5 my-auto text-[13.5px] leading-snug',
+    isSpecGrid: false,
+    footerClass: 'py-2 px-4 text-xs'
+  },
+  '3:4': {
+    size: 'w-[900px] h-[1200px]',
+    luxuryPad: 'p-9',
+    retroPad: 'p-7',
+    retroInnerPad: 'p-5',
+    viewBox: '0 0 900 1200',
+    headerSpace: 'space-y-4',
+    logoScale: '',
+    ribbonScale: '',
+    plaquePad: 'px-8 py-2',
+    plaqueInnerPad: 'px-6 py-1.5',
+    titleTextClass: 'text-[28px]',
+    retroTitleTextClass: 'text-[20px]',
+    subTitleClass: 'text-[12px] mt-1',
+    hwStripClass: 'gap-3 px-4 py-2.5',
+    hwScale: '',
+    panelsWrapClass: 'grid-cols-2 gap-5 my-4',
+    panelPad: 'p-6',
+    panelTitleClass: 'text-[20px]',
+    retroPanelTitleClass: 'text-[15px]',
+    specListClass: 'space-y-5 my-auto text-[15px] leading-snug',
+    isSpecGrid: false,
+    footerClass: 'py-2.5 px-5 text-xs'
+  },
+  '16:9': {
+    size: 'w-[1280px] h-[720px]',
+    luxuryPad: 'px-7 py-4',
+    retroPad: 'p-4',
+    retroInnerPad: 'p-3.5',
+    viewBox: '0 0 1280 720',
+    headerSpace: 'space-y-2',
+    logoScale: 'scale-[0.82] origin-top-left',
+    ribbonScale: 'scale-[0.82] origin-top-right',
+    plaquePad: 'px-6 py-1',
+    plaqueInnerPad: 'px-6 py-1',
+    titleTextClass: 'text-[24px]',
+    retroTitleTextClass: 'text-[18px]',
+    subTitleClass: 'text-[11px] mt-0.5',
+    hwStripClass: 'gap-3 px-4 py-1.5',
+    hwScale: 'scale-[0.92]',
+    panelsWrapClass: 'grid-cols-2 gap-4 my-2',
+    panelPad: 'p-4',
+    panelTitleClass: 'text-[18px]',
+    retroPanelTitleClass: 'text-[14px]',
+    specListClass: 'grid grid-cols-2 gap-x-4 gap-y-2.5 my-auto text-[12px] leading-snug',
+    isSpecGrid: true,
+    footerClass: 'py-1.5 px-4 text-[11px]'
+  },
+  '2:1': {
+    size: 'w-[1400px] h-[700px]',
+    luxuryPad: 'px-8 py-4',
+    retroPad: 'p-4',
+    retroInnerPad: 'p-3.5',
+    viewBox: '0 0 1400 700',
+    headerSpace: 'space-y-1.5',
+    logoScale: 'scale-[0.80] origin-top-left',
+    ribbonScale: 'scale-[0.80] origin-top-right',
+    plaquePad: 'px-6 py-1',
+    plaqueInnerPad: 'px-6 py-1',
+    titleTextClass: 'text-[23px]',
+    retroTitleTextClass: 'text-[17px]',
+    subTitleClass: 'text-[10.5px] mt-0.5',
+    hwStripClass: 'gap-4 px-5 py-1.5',
+    hwScale: 'scale-[0.90]',
+    panelsWrapClass: 'grid-cols-2 gap-5 my-2',
+    panelPad: 'p-4',
+    panelTitleClass: 'text-[18px]',
+    retroPanelTitleClass: 'text-[14px]',
+    specListClass: 'grid grid-cols-2 gap-x-5 gap-y-2 my-auto text-[12.5px] leading-snug',
+    isSpecGrid: true,
+    footerClass: 'py-1.5 px-4 text-[11px]'
+  }
+};
+
+function SpecPanel({
+  type,
+  specData,
+  accentHex,
+  accentRgb,
+  iconType,
+  estimateText,
+  isRetro,
+  cfg,
+  onUpdateField
+}) {
+  const IconComp = iconType === 'cpu' ? Cpu : Monitor;
+
+  return (
+    <div
+      className={`rounded-2xl ${cfg.panelPad} flex flex-col justify-between relative overflow-hidden transition ${
+        isRetro
+          ? 'bg-slate-950/85 border-[3px] border-slate-950 text-white shadow-xl'
+          : 'bg-[#0c111e]/90 border backdrop-blur-md shadow-[0_15px_35px_rgba(0,0,0,0.85)]'
+      }`}
+      style={isRetro ? {} : { borderColor: `${accentHex}4d` }}
+    >
+      {/* Top Accent Stripe */}
+      <div
+        className="w-full h-1 absolute top-0 left-0"
+        style={{
+          background: `linear-gradient(to right, ${accentHex}, rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.4), transparent)`
+        }}
+      />
+
+      {/* Panel Title */}
+      <div
+        className="flex items-center gap-2.5 pb-2.5 border-b"
+        style={{ borderColor: `${accentHex}33` }}
+      >
+        <IconComp className="w-6 h-6 shrink-0" style={{ color: accentHex }} />
+        <h2
+          contentEditable
+          suppressContentEditableWarning
+          onBlur={(e) => onUpdateField(type, 'title', e.currentTarget.textContent)}
+          style={{ color: accentHex }}
+          className={`font-black ${cfg.panelTitleClass} tracking-wide uppercase outline-none cursor-text leading-tight ${
+            isRetro
+              ? `font-pixel ${cfg.retroPanelTitleClass} pixel-text-shadow`
+              : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
+          }`}
+        >
+          {specData.title}
+        </h2>
+      </div>
+
+      {/* Specs List */}
+      <div className={cfg.specListClass}>
+        {SPEC_FIELDS.map((field) => (
+          <div
+            key={field.key}
+            className={cfg.isSpecGrid && field.fullSpanInGrid ? 'col-span-2' : ''}
+          >
+            <span
+              style={{ color: accentHex }}
+              className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
+            >
+              {field.label}
+            </span>
+            <span
+              contentEditable
+              suppressContentEditableWarning
+              onBlur={(e) => onUpdateField(type, field.key, e.currentTarget.textContent)}
+              className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
+            >
+              {specData[field.key]}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div
+        className="pt-2 border-t text-[11px] font-bold uppercase tracking-wider"
+        style={{ borderColor: `${accentHex}33`, color: accentHex }}
+      >
+        {estimateText}
+      </div>
+    </div>
+  );
+}
 
 export default function Template4Requirements({
   t4Data,
@@ -20,6 +214,8 @@ export default function Template4Requirements({
   ReadyStockRibbon
 }) {
   const isRetro = t4Data.themeStyle === 'retroStripes';
+  const ratio = t4Data?.aspectRatio || '1:1';
+  const cfg = T4_RATIO_CONFIG[ratio] || T4_RATIO_CONFIG['1:1'];
 
   const primaryDerived = getDerivedColors(t4Data.colors?.primary || { r: 223, g: 189, b: 112 });
   const minSpecRgb = t4Data.colors?.minSpec || { r: 6, g: 182, b: 212 };
@@ -43,10 +239,10 @@ export default function Template4Requirements({
     <div
       ref={posterRef}
       style={isRetro ? {} : { backgroundColor: bgHex }}
-      className={`w-[960px] h-[960px] relative overflow-hidden select-none flex flex-col justify-between ${
+      className={`${cfg.size} relative overflow-hidden select-none flex flex-col justify-between ${
         isRetro
-          ? 'bg-diagonal-retro-stripes p-7'
-          : 'p-8'
+          ? `bg-diagonal-retro-stripes ${cfg.retroPad}`
+          : cfg.luxuryPad
       }`}
     >
       {/* Custom Background Overlay */}
@@ -62,7 +258,7 @@ export default function Template4Requirements({
         />
       )}
 
-      {/* LUXURY BACKGROUND DECORATIONS (Shown when Luxury theme is active) */}
+      {/* LUXURY BACKGROUND DECORATIONS */}
       {!isRetro && (
         <div className="absolute inset-0 pointer-events-none z-0">
           <div
@@ -79,10 +275,10 @@ export default function Template4Requirements({
             }}
           />
 
-          <svg viewBox="0 0 960 960" className="w-full h-full absolute inset-0 opacity-40">
-            <line x1="20" y1="200" x2="300" y2="200" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="3 3" />
-            <line x1="660" y1="200" x2="940" y2="200" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="3 3" />
-            <line x1="480" y1="200" x2="480" y2="880" stroke={primaryDerived.base} strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
+          <svg viewBox={cfg.viewBox} className="w-full h-full absolute inset-0 opacity-40">
+            <line x1="2%" y1="200" x2="31%" y2="200" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="3 3" />
+            <line x1="69%" y1="200" x2="98%" y2="200" stroke={primaryDerived.base} strokeWidth="1.5" strokeDasharray="3 3" />
+            <line x1="50%" y1="200" x2="50%" y2="92%" stroke={primaryDerived.base} strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
           </svg>
 
           {showParticles && (
@@ -104,44 +300,45 @@ export default function Template4Requirements({
         </div>
       )}
 
-      {/* RETRO INNER FRAME WRAPPER (Shown when Retro theme is active, matching reference 2) */}
+      {/* RETRO INNER FRAME WRAPPER */}
       <div
         className={`w-full h-full flex flex-col justify-between relative z-10 ${
           isRetro
-            ? 'border-[4.5px] border-slate-950 bg-transparent p-5'
+            ? `border-[4.5px] border-slate-950 bg-transparent ${cfg.retroInnerPad}`
             : ''
         }`}
       >
         {/* ROW 1: HEADER & HARDWARE LOGOS */}
-        <div className="space-y-4">
-          {/* Top Brand Bar */}
+        <div className={cfg.headerSpace}>
           <div className="flex items-center justify-between">
-            <JagoGamesCrestLogo
-              brandName={t4Data.brandName}
-              customLogo={t4Data.logoCustom}
-              logoZoom={t4Data.logoZoom}
-              logoX={t4Data.logoX}
-              logoY={t4Data.logoY}
-              logoFit={t4Data.logoFit || 'contain'}
-              primaryDerived={primaryDerived}
-              onClick={() => {
-                if (setSelectedSlot) setSelectedSlot({ template: 't4', type: 'logo' });
-                triggerSlotUpload({ template: 't4', type: 'logo' });
-              }}
-              variant={isRetro ? 'square-box' : 'circle'}
-            />
+            <div className={cfg.logoScale}>
+              <JagoGamesCrestLogo
+                brandName={t4Data.brandName}
+                customLogo={t4Data.logoCustom}
+                logoZoom={t4Data.logoZoom}
+                logoX={t4Data.logoX}
+                logoY={t4Data.logoY}
+                logoFit={t4Data.logoFit || 'contain'}
+                primaryDerived={primaryDerived}
+                onClick={() => {
+                  if (setSelectedSlot) setSelectedSlot({ template: 't4', type: 'logo' });
+                  triggerSlotUpload({ template: 't4', type: 'logo' });
+                }}
+                variant={isRetro ? 'square-box' : 'circle'}
+              />
+            </div>
 
             {/* Game Title Plaque */}
             <div className="flex flex-col items-center">
               <div
-                className={`px-8 py-2 rounded-xl text-center shadow-lg transition ${
+                className={`${cfg.plaquePad} rounded-xl text-center shadow-lg transition ${
                   isRetro
                     ? 'bg-slate-950 text-amber-300 border-2 border-slate-900'
                     : 'gold-metallic-rim p-[2px]'
                 }`}
               >
                 <div
-                  className={`${isRetro ? '' : 'bg-slate-950/95 px-6 py-1.5 rounded-[10px] border'}`}
+                  className={`${isRetro ? '' : `bg-slate-950/95 ${cfg.plaqueInnerPad} rounded-[10px] border`}`}
                   style={isRetro ? {} : { borderColor: `${primaryDerived.base}55` }}
                 >
                   <span
@@ -150,8 +347,8 @@ export default function Template4Requirements({
                     onBlur={(e) =>
                       setT4Data({ ...t4Data, gameTitle: e.currentTarget.textContent })
                     }
-                    className={`font-luxury font-black text-[28px] tracking-[0.08em] uppercase outline-none cursor-text ${
-                      isRetro ? 'text-amber-300 font-pixel text-[20px]' : 'gold-3d-heading'
+                    className={`font-luxury font-black ${cfg.titleTextClass} tracking-[0.08em] uppercase outline-none cursor-text ${
+                      isRetro ? `text-amber-300 font-pixel ${cfg.retroTitleTextClass}` : 'gold-3d-heading'
                     }`}
                   >
                     {t4Data.gameTitle}
@@ -160,378 +357,73 @@ export default function Template4Requirements({
               </div>
               <span
                 style={isRetro ? {} : { color: primaryDerived.light }}
-                className={`text-[12px] font-bold tracking-[0.2em] uppercase mt-1 ${isRetro ? 'text-slate-950 font-mono' : ''}`}
+                className={`${cfg.subTitleClass} font-bold tracking-[0.2em] uppercase ${isRetro ? 'text-slate-950 font-mono' : ''}`}
               >
                 SYSTEM REQUIREMENTS SPECIFICATION
               </span>
             </div>
 
-            <ReadyStockRibbon
-              line1="PC GAME"
-              line2="TESTED"
-              primaryDerived={primaryDerived}
-              onEditLine1={() => {}}
-              onEditLine2={() => {}}
-            />
+            <div className={cfg.ribbonScale}>
+              <ReadyStockRibbon
+                line1="PC GAME"
+                line2="TESTED"
+                primaryDerived={primaryDerived}
+                onEditLine1={() => {}}
+                onEditLine2={() => {}}
+              />
+            </div>
           </div>
 
-          {/* HARDWARE LOGOS STRIP (NVIDIA RTX, AMD RYZEN, INTEL, ROG) */}
+          {/* HARDWARE LOGOS STRIP */}
           <div
-            className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border ${
+            className={`flex items-center justify-between ${cfg.hwStripClass} rounded-xl border ${
               isRetro
                 ? 'bg-slate-950/90 border-slate-950 shadow-md'
                 : 'bg-slate-950/80 shadow-xl backdrop-blur-sm'
             }`}
             style={isRetro ? {} : { borderColor: `${primaryDerived.base}44` }}
           >
-            {t4Data.hardwareLogos.nvidia && <NvidiaRtxBadge className="flex-1 justify-center" />}
-            {t4Data.hardwareLogos.ryzen && <AmdRyzenBadge className="flex-1 justify-center" />}
-            {t4Data.hardwareLogos.intel && <IntelBadge className="flex-1 justify-center" />}
-            {t4Data.hardwareLogos.rog && <RogBadge className="flex-1 justify-center" />}
+            {t4Data.hardwareLogos.nvidia && <NvidiaRtxBadge className={`flex-1 justify-center ${cfg.hwScale}`} />}
+            {t4Data.hardwareLogos.ryzen && <AmdRyzenBadge className={`flex-1 justify-center ${cfg.hwScale}`} />}
+            {t4Data.hardwareLogos.intel && <IntelBadge className={`flex-1 justify-center ${cfg.hwScale}`} />}
+            {t4Data.hardwareLogos.rog && <RogBadge className={`flex-1 justify-center ${cfg.hwScale}`} />}
           </div>
         </div>
 
         {/* ROW 2: DUAL REQUIREMENTS PANELS (MINIMUM & RECOMMENDED) */}
-        <div className="flex-1 grid grid-cols-2 gap-5 my-3 items-stretch">
-          {/* 1. MINIMUM REQUIREMENTS PANEL */}
-          <div
-            className={`rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden transition ${
-              isRetro
-                ? 'bg-slate-950/85 border-[3px] border-slate-950 text-white shadow-xl'
-                : 'bg-[#0c111e]/90 border backdrop-blur-md shadow-[0_15px_35px_rgba(0,0,0,0.85)]'
-            }`}
-            style={isRetro ? {} : { borderColor: `${minSpecHex}4d` }}
-          >
-            {/* Top Accent Stripe */}
-            <div
-              className="w-full h-1 absolute top-0 left-0"
-              style={{
-                background: `linear-gradient(to right, ${minSpecHex}, rgba(${minSpecRgb.r}, ${minSpecRgb.g}, ${minSpecRgb.b}, 0.4), transparent)`
-              }}
-            />
-
-            {/* Panel Title */}
-            <div
-              className="flex items-center gap-2.5 pb-3 border-b"
-              style={{ borderColor: `${minSpecHex}33` }}
-            >
-              <Cpu className="w-6 h-6 shrink-0" style={{ color: minSpecHex }} />
-              <h2
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) => updateSpec('minimum', 'title', e.currentTarget.textContent)}
-                style={{ color: minSpecHex }}
-                className={`font-black text-[20px] tracking-wide uppercase outline-none cursor-text leading-tight ${
-                  isRetro ? 'font-pixel text-[15px] pixel-text-shadow' : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
-                }`}
-              >
-                {t4Data.minimum.title}
-              </h2>
-            </div>
-
-            {/* Specs List */}
-            <div className="space-y-3.5 my-auto text-[13.5px] leading-snug">
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  OS:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'os', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.os}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  PROSESOR / CPU:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'processor', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.processor}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  MEMORI / RAM:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'memory', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.memory}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  GRAFIS / GPU:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'graphics', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.graphics}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  DIRECTX:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'directx', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.directx}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  JARINGAN:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'network', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.network}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: minSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  PENYIMPANAN:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('minimum', 'storage', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.minimum.storage}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="pt-2 border-t text-[11px] font-bold uppercase tracking-wider"
-              style={{ borderColor: `${minSpecHex}33`, color: minSpecHex }}
-            >
-              ESTIMASI: 1080P 30 FPS • LOW-MEDIUM SETTINGS
-            </div>
-          </div>
-
-          {/* 2. RECOMMENDED REQUIREMENTS PANEL */}
-          <div
-            className={`rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden transition ${
-              isRetro
-                ? 'bg-slate-950/85 border-[3px] border-slate-950 text-white shadow-xl'
-                : 'bg-[#0c111e]/90 border backdrop-blur-md shadow-[0_15px_35px_rgba(0,0,0,0.85)]'
-            }`}
-            style={isRetro ? {} : { borderColor: `${recSpecHex}4d` }}
-          >
-            {/* Top Accent Stripe */}
-            <div
-              className="w-full h-1 absolute top-0 left-0"
-              style={{
-                background: `linear-gradient(to right, ${recSpecHex}, rgba(${recSpecRgb.r}, ${recSpecRgb.g}, ${recSpecRgb.b}, 0.4), transparent)`
-              }}
-            />
-
-            {/* Panel Title */}
-            <div
-              className="flex items-center gap-2.5 pb-3 border-b"
-              style={{ borderColor: `${recSpecHex}33` }}
-            >
-              <Monitor className="w-6 h-6 shrink-0" style={{ color: recSpecHex }} />
-              <h2
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) => updateSpec('recommended', 'title', e.currentTarget.textContent)}
-                style={{ color: recSpecHex }}
-                className={`font-black text-[20px] tracking-wide uppercase outline-none cursor-text leading-tight ${
-                  isRetro ? 'font-pixel text-[15px] pixel-text-shadow' : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
-                }`}
-              >
-                {t4Data.recommended.title}
-              </h2>
-            </div>
-
-            {/* Specs List */}
-            <div className="space-y-3.5 my-auto text-[13.5px] leading-snug">
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  OS:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'os', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.os}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  PROSESOR / CPU:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'processor', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.processor}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  MEMORI / RAM:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'memory', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.memory}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  GRAFIS / GPU:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'graphics', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.graphics}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  DIRECTX:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'directx', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.directx}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  JARINGAN:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'network', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.network}
-                </span>
-              </div>
-
-              <div>
-                <span
-                  style={{ color: recSpecHex }}
-                  className={`font-black tracking-wide block ${isRetro ? '' : 'text-xs'}`}
-                >
-                  PENYIMPANAN:
-                </span>
-                <span
-                  contentEditable
-                  suppressContentEditableWarning
-                  onBlur={(e) => updateSpec('recommended', 'storage', e.currentTarget.textContent)}
-                  className="font-medium text-slate-100 outline-none cursor-text block mt-0.5"
-                >
-                  {t4Data.recommended.storage}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="pt-2 border-t text-[11px] font-bold uppercase tracking-wider"
-              style={{ borderColor: `${recSpecHex}33`, color: recSpecHex }}
-            >
-              ESTIMASI: 1080P 60+ FPS • HIGH-ULTRA SETTINGS
-            </div>
-          </div>
+        <div className={`flex-1 grid ${cfg.panelsWrapClass} items-stretch`}>
+          <SpecPanel
+            type="minimum"
+            specData={t4Data.minimum}
+            accentHex={minSpecHex}
+            accentRgb={minSpecRgb}
+            iconType="cpu"
+            estimateText="ESTIMASI: 1080P 30 FPS • LOW-MEDIUM SETTINGS"
+            isRetro={isRetro}
+            cfg={cfg}
+            onUpdateField={updateSpec}
+          />
+          <SpecPanel
+            type="recommended"
+            specData={t4Data.recommended}
+            accentHex={recSpecHex}
+            accentRgb={recSpecRgb}
+            iconType="monitor"
+            estimateText="ESTIMASI: 1080P 60+ FPS • HIGH-ULTRA SETTINGS"
+            isRetro={isRetro}
+            cfg={cfg}
+            onUpdateField={updateSpec}
+          />
         </div>
 
         {/* ROW 3: FOOTER NOTE */}
-        <div className={`py-2 px-4 rounded-xl flex items-center justify-between text-xs ${
-          isRetro
-            ? 'bg-slate-950/90 text-amber-300 border border-slate-900 font-mono'
-            : 'bg-slate-950/80 border border-amber-500/25 text-slate-300'
-        }`}>
+        <div
+          className={`${cfg.footerClass} rounded-xl flex items-center justify-between ${
+            isRetro
+              ? 'bg-slate-950/90 text-amber-300 border border-slate-900 font-mono'
+              : 'bg-slate-950/80 border border-amber-500/25 text-slate-300'
+          }`}
+        >
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span

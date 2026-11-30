@@ -3,6 +3,7 @@
 // ============================================================================
 
 export const INITIAL_TEMPLATE_3 = {
+  aspectRatio: '1:1', // '3:4' | '16:9' | '1:1' | '2:1'
   brandName: 'JAGO GAMES',
   logoCustom: null,
   logoZoom: 1,
@@ -63,6 +64,7 @@ export const INITIAL_TEMPLATE_3 = {
 };
 
 export const INITIAL_TEMPLATE_4 = {
+  aspectRatio: '1:1', // '3:4' | '16:9' | '1:1' | '2:1'
   brandName: 'JAGO GAMES',
   gameTitle: 'EA SPORTS FC 25',
   themeStyle: 'luxury', // 'luxury' | 'retroStripes'
@@ -112,6 +114,7 @@ export const INITIAL_TEMPLATE_4 = {
 };
 
 export const INITIAL_TEMPLATE_5 = {
+  aspectRatio: '1:1', // '3:4' | '16:9' | '1:1' | '2:1'
   brandName: 'JAGO GAMES',
   gameTitle: 'EA SPORTS FC 25',
   themeStyle: 'luxury', // 'luxury' | 'retroStripes'

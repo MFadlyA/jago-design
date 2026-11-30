@@ -15,6 +15,7 @@ export default function AppHeader({
   setActiveTemplate,
   setSelectedSlot,
   setZoom,
+  getTemplateFitZoom,
   setActiveSidebarTab,
   posterTheme,
   setPosterTheme,
@@ -26,6 +27,12 @@ export default function AppHeader({
   isExporting,
   exportingMode
 }) {
+  const selectTemplate = (templateId, defaultSlot, fallbackZoom) => {
+    setActiveTemplate(templateId);
+    setSelectedSlot(defaultSlot);
+    setZoom(getTemplateFitZoom ? getTemplateFitZoom(templateId) : fallbackZoom);
+  };
+
   return (
     <header className="h-16 border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40">
       {/* Brand / Logo */}
@@ -51,11 +58,7 @@ export default function AppHeader({
       {/* Template Switcher (Segmented Control) */}
       <div className="flex items-center bg-slate-950/70 p-1 rounded-xl border border-slate-800/80 overflow-x-auto max-w-full">
         <button
-          onClick={() => {
-            setActiveTemplate('template1');
-            setSelectedSlot({ template: 't1', type: 'podium', index: 0 });
-            setZoom(0.68);
-          }}
+          onClick={() => selectTemplate('template1', { template: 't1', type: 'podium', index: 0 }, 0.68)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
             activeTemplate === 'template1'
               ? 'bg-slate-800 text-amber-200 border border-amber-500/25 shadow-sm'
@@ -67,11 +70,7 @@ export default function AppHeader({
           <span className="xl:hidden">Katalog</span>
         </button>
         <button
-          onClick={() => {
-            setActiveTemplate('template2');
-            setSelectedSlot({ template: 't2', type: 'cover' });
-            setZoom(0.74);
-          }}
+          onClick={() => selectTemplate('template2', { template: 't2', type: 'cover' }, 0.74)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
             activeTemplate === 'template2'
               ? 'bg-slate-800 text-amber-200 border border-amber-500/25 shadow-sm'
@@ -83,11 +82,7 @@ export default function AppHeader({
           <span className="xl:hidden">Single</span>
         </button>
         <button
-          onClick={() => {
-            setActiveTemplate('template3');
-            setSelectedSlot({ template: 't3', type: 'logo' });
-            setZoom(0.74);
-          }}
+          onClick={() => selectTemplate('template3', { template: 't3', type: 'logo' }, 0.74)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
             activeTemplate === 'template3'
               ? 'bg-slate-800 text-amber-200 border border-amber-500/25 shadow-sm'
@@ -99,11 +94,7 @@ export default function AppHeader({
           <span className="xl:hidden">Q&A</span>
         </button>
         <button
-          onClick={() => {
-            setActiveTemplate('template4');
-            setSelectedSlot({ template: 't4', type: 'logo' });
-            setZoom(0.74);
-          }}
+          onClick={() => selectTemplate('template4', { template: 't4', type: 'logo' }, 0.74)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
             activeTemplate === 'template4'
               ? 'bg-slate-800 text-amber-200 border border-amber-500/25 shadow-sm'
@@ -115,11 +106,7 @@ export default function AppHeader({
           <span className="xl:hidden">Specs</span>
         </button>
         <button
-          onClick={() => {
-            setActiveTemplate('template5');
-            setSelectedSlot({ template: 't5', type: 'screenshot', index: 0 });
-            setZoom(0.74);
-          }}
+          onClick={() => selectTemplate('template5', { template: 't5', type: 'screenshot', index: 0 }, 0.74)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
             activeTemplate === 'template5'
               ? 'bg-slate-800 text-amber-200 border border-amber-500/25 shadow-sm'

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { GAME_SPECS_PRESETS, INITIAL_TEMPLATE_3 } from '../data/templatePresets';
+import AspectRatioSelector from './common/AspectRatioSelector';
 
 // ============================================================================
 // TEMPLATE 3 (Q & A) CONTROLS
@@ -25,6 +26,11 @@ export const Template3ImagesControls = ({
   showToast
 }) => (
   <div className="space-y-4">
+    <AspectRatioSelector
+      currentRatio={t3Data.aspectRatio || '1:1'}
+      onSelectRatio={(ratio) => setT3Data({ ...t3Data, aspectRatio: ratio })}
+    />
+
     {/* Logo Brand Upload & Adjustment */}
     <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
       <div className="flex items-center justify-between">
@@ -307,6 +313,11 @@ export const Template4ImagesControls = ({
   showToast
 }) => (
   <div className="space-y-4">
+    <AspectRatioSelector
+      currentRatio={t4Data.aspectRatio || '1:1'}
+      onSelectRatio={(ratio) => setT4Data({ ...t4Data, aspectRatio: ratio })}
+    />
+
     {/* 1-Click Game Presets */}
     <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -642,6 +653,11 @@ export const Template5ImagesControls = ({
   showToast
 }) => (
   <div className="space-y-4">
+    <AspectRatioSelector
+      currentRatio={t5Data.aspectRatio || '1:1'}
+      onSelectRatio={(ratio) => setT5Data({ ...t5Data, aspectRatio: ratio })}
+    />
+
     {/* 4 Screenshot Slots */}
     <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">

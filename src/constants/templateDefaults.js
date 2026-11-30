@@ -82,6 +82,7 @@ export const INITIAL_TEMPLATE_1 = {
 };
 
 export const INITIAL_TEMPLATE_2 = {
+  aspectRatio: '1:1', // '3:4' | '16:9' | '1:1' | '2:1'
   brandName: 'JAGO GAMES',
   colors: { ...DEFAULT_TEMPLATE_COLORS.template2 },
   logoCustom: null,

@@ -9,6 +9,7 @@ import {
   useSlotUpload,
   usePosterExport
 } from './hooks';
+import { getTemplateAspectRatio, getFitZoomForRatio } from './constants/aspectRatios';
 
 // ============================================================================
 // MAIN STUDIO APPLICATION (LEAN ORCHESTRATOR)
@@ -76,6 +77,7 @@ export default function App() {
     activeTemplate,
     t1Data,
     t2Data,
+    t3Data,
     t4Data,
     t5Data,
     showToast
@@ -101,6 +103,12 @@ export default function App() {
         setActiveTemplate={setActiveTemplate}
         setSelectedSlot={setSelectedSlot}
         setZoom={setZoom}
+        getTemplateFitZoom={(tmpl) =>
+          getFitZoomForRatio(
+            tmpl,
+            getTemplateAspectRatio(tmpl, { t1Data, t2Data, t3Data, t4Data, t5Data })
+          )
+        }
         setActiveSidebarTab={setActiveSidebarTab}
         posterTheme={posterTheme}
         setPosterTheme={setPosterTheme}

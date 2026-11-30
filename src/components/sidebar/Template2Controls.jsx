@@ -1,6 +1,7 @@
 import React from 'react';
 import { Upload } from 'lucide-react';
 import { PRESET_GAMES, DEFAULT_ENSHROUDED_SVG_DATA } from '../../constants/gamePresets';
+import AspectRatioSelector from '../common/AspectRatioSelector';
 
 export function Template2ImagesControls({
   t2Data,
@@ -11,6 +12,11 @@ export function Template2ImagesControls({
 }) {
   return (
     <div className="space-y-4">
+      <AspectRatioSelector
+        currentRatio={t2Data.aspectRatio || '1:1'}
+        onSelectRatio={(ratio) => setT2Data({ ...t2Data, aspectRatio: ratio })}
+      />
+
       {/* Cover Box Game */}
       <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">

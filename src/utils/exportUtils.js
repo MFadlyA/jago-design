@@ -5,25 +5,29 @@
 /**
  * Generate standardized poster filename based on template and metadata
  */
-export const getPosterExportFilename = (activeTemplate, { t1Data, t2Data, t4Data, t5Data } = {}) => {
+export const getPosterExportFilename = (activeTemplate, { t1Data, t2Data, t3Data, t4Data, t5Data } = {}) => {
   if (activeTemplate === 'template1') {
     const ratio = t1Data?.catalogRatio ? t1Data.catalogRatio.replace(':', 'x') : '3x4';
     return `JagoGames-Poster-Katalog-${ratio}`;
   }
   if (activeTemplate === 'template2') {
     const title = t2Data?.gameTitle ? t2Data.gameTitle.replace(/\s+/g, '-') : 'Single-Showcase';
-    return `JagoGames-${title}`;
+    const ratio = t2Data?.aspectRatio ? t2Data.aspectRatio.replace(':', 'x') : '1x1';
+    return `JagoGames-${title}-${ratio}`;
   }
   if (activeTemplate === 'template3') {
-    return 'JagoGames-QA-Official';
+    const ratio = t3Data?.aspectRatio ? t3Data.aspectRatio.replace(':', 'x') : '1x1';
+    return `JagoGames-QA-Official-${ratio}`;
   }
   if (activeTemplate === 'template4') {
     const title = t4Data?.gameTitle ? t4Data.gameTitle.replace(/\s+/g, '-') : 'Specs';
-    return `JagoGames-Specs-${title}`;
+    const ratio = t4Data?.aspectRatio ? t4Data.aspectRatio.replace(':', 'x') : '1x1';
+    return `JagoGames-Specs-${title}-${ratio}`;
   }
   if (activeTemplate === 'template5') {
     const title = t5Data?.gameTitle ? t5Data.gameTitle.replace(/\s+/g, '-') : 'Screenshots';
-    return `JagoGames-Screenshots-${title}`;
+    const ratio = t5Data?.aspectRatio ? t5Data.aspectRatio.replace(':', 'x') : '1x1';
+    return `JagoGames-Screenshots-${title}-${ratio}`;
   }
   return 'JagoGames-Poster';
 };
