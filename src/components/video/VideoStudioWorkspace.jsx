@@ -22,7 +22,6 @@ import JagoPromoVideo, {
 import {
   fileToDataUrl,
   extractPosterAssets,
-  analyzePosterWithGemini,
 } from '../../video/posterAnalyzer';
 import {
   renderExactPromoMp4OnWeb,
@@ -47,8 +46,6 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [geminiApiKey, setGeminiApiKey] = useState(
     () => localStorage.getItem('jago_gemini_key') || ''
   );
-  const [showAiConfig, setShowAiConfig] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isMasteringVoice, setIsMasteringVoice] = useState(false);
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [isExportingVideo, setIsExportingVideo] = useState(false);
@@ -80,42 +77,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     localStorage.setItem('jago_gemini_key', val);
   };
 
-  // Shared helper: run Gemini Vision scan on a poster dataUrl
-  const runPosterAiScan = async (dataUrl, artworkOverride = null) => {
-    const effectiveKey = geminiApiKey.trim() || import.meta.env.VITE_GEMINI_API_KEY || '';
-    if (!effectiveKey) {
-      setShowAiConfig(true);
-      showToast('Masukkan Gemini API Key terlebih dahulu untuk Auto-Read AI.');
-      return;
-    }
-
-    setIsAnalyzing(true);
-    try {
-      const parsed = await analyzePosterWithGemini(dataUrl, effectiveKey);
-      if (parsed) {
-        setVideoProps((prev) => ({
-          ...prev,
-          ...(artworkOverride ? { artworkUrl: artworkOverride } : {}),
-          gameTitle: parsed.gameTitle || prev.gameTitle,
-          gameSubtitle: parsed.gameSubtitle,
-          genre: parsed.genre || prev.genre,
-          badgeTop: parsed.badgeTop || prev.badgeTop,
-          ctaText: parsed.ctaText || prev.ctaText,
-          platforms: parsed.platforms || prev.platforms,
-        }));
-        setIsScriptCustom(false);
-        setNarrationScript(buildPromoScript(parsed.gameTitle, parsed.gameSubtitle));
-        showToast(`AI mendeteksi: ${parsed.gameTitle} ${parsed.gameSubtitle}`.trim());
-      }
-    } catch (aiErr) {
-      console.error('Gemini poster analysis failed:', aiErr);
-      showToast(`AI gagal membaca poster: ${aiErr?.message || 'cek API Key Gemini'}`);
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  // Upload Poster -> Auto-Crop + Optional AI Vision Read
+  // Upload Poster -> Auto-Crop
   const handlePosterUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -128,12 +90,6 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       const { artworkUrl } = await extractPosterAssets(dataUrl, cropMode);
       updateProp('artworkUrl', artworkUrl);
       showToast('Poster berhasil di-crop & dipasang ke video!');
-
-      // Auto-analyze via Gemini if key is already available
-      const effectiveKey = geminiApiKey.trim() || import.meta.env.VITE_GEMINI_API_KEY || '';
-      if (effectiveKey) {
-        await runPosterAiScan(dataUrl, artworkUrl);
-      }
     } catch (err) {
       console.error(err);
       showToast('Gagal memproses gambar poster.');
@@ -219,8 +175,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     } catch (err) {
       if (err?.code === 'NEED_GEMINI_KEY') {
         setNeedsKeyHint(true);
-        setShowAiConfig(true);
-        showToast('Masukkan Gemini API Key (gratis) di bawah untuk Generate VO langsung di browser!');
+        showToast('Masukkan Gemini API Key (gratis) di bagian Audio untuk Generate VO!');
       } else {
         console.error('Auto VO generation failed:', err);
         showToast(err?.message || 'Gagal generate VO. Cek API Key Gemini Anda.');
@@ -360,37 +315,10 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         <div className="p-4 space-y-5 flex-1">
           {/* 1. UPLOAD POSTER GAME */}
           <section className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5" />
-                1. Sumber Poster / Cover
-              </label>
-              <button
-                onClick={() => setShowAiConfig((v) => !v)}
-                className="text-[11px] text-slate-400 hover:text-amber-300 flex items-center gap-1 transition"
-              >
-                <Sparkles className="w-3 h-3" />
-                {showAiConfig ? 'Tutup AI Key' : 'Auto-Read AI'}
-              </button>
-            </div>
-
-            {showAiConfig && (
-              <div className="p-3 rounded-xl bg-slate-900/90 border border-amber-500/25 space-y-1.5">
-                <label className="text-[11px] font-semibold text-amber-200 block">
-                  Gemini API Key (Opsional untuk baca teks poster otomatis)
-                </label>
-                <input
-                  type="password"
-                  value={geminiApiKey}
-                  onChange={(e) => handleSaveApiKey(e.target.value)}
-                  placeholder="AIzaSy..."
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
-                />
-                <p className="text-[10px] text-slate-400">
-                  Disimpan lokal di browser Anda. Tanpa API key, crop poster & edit manual tetap 100% berfungsi.
-                </p>
-              </div>
-            )}
+            <label className="text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5" />
+              1. Sumber Poster / Cover
+            </label>
 
             {/* Mode Crop Toggle */}
             <div className="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
@@ -420,41 +348,11 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
             <div className="grid grid-cols-1 gap-2">
               <button
                 onClick={() => posterInputRef.current?.click()}
-                disabled={isAnalyzing}
                 className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-amber-400/40 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-400/70 text-amber-200 font-semibold text-xs flex items-center justify-center gap-2 transition"
               >
-                {isAnalyzing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Menganalisis Poster dengan AI...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    Upload Poster Game (JPG / PNG)
-                  </>
-                )}
+                <Upload className="w-4 h-4" />
+                Upload Poster Game (JPG / PNG)
               </button>
-
-              {uploadedPosterRaw && (
-                <button
-                  onClick={() => runPosterAiScan(uploadedPosterRaw)}
-                  disabled={isAnalyzing}
-                  className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
-                >
-                  {isAnalyzing ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Membaca Teks Poster...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Scan &amp; Isi Teks Poster dengan AI
-                    </>
-                  )}
-                </button>
-              )}
 
               <button
                 onClick={handleSyncFromSingleShowcase}
@@ -648,7 +546,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/30 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold text-amber-200">
-                      Gemini API Key (Gratis untuk AI VO &amp; Auto-Read)
+                      Gemini API Key (Gratis untuk Generate VO)
                     </span>
                     <a
                       href="https://aistudio.google.com/apikey"
