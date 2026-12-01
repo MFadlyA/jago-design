@@ -376,6 +376,38 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               </button>
             </div>
 
+            {/* Preview Kecil Foto Poster/Cover yang Dimasukkan */}
+            {hasPosterReady && videoProps.artworkUrl && (
+              <div className="flex items-center gap-3 p-2 rounded-lg bg-[#161619] border border-white/[0.08]">
+                <div className="w-12 h-16 rounded-md overflow-hidden bg-black border border-white/[0.1] shrink-0">
+                  <img
+                    src={videoProps.artworkUrl}
+                    alt="Preview Poster"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-medium text-zinc-200 truncate">
+                    Poster terpasang
+                  </p>
+                  <p className="text-[10px] text-zinc-500 mt-0.5">
+                    Mode: {cropMode === 'jago-poster' ? 'Auto-Crop Poster' : 'Cover Penuh'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUploadedPosterRaw(null);
+                    setHasPosterReady(false);
+                    updateProp('artworkUrl', DEFAULT_VIDEO_PROPS.artworkUrl);
+                  }}
+                  className="px-2 py-1 rounded-md bg-[#202024] hover:bg-red-500/15 hover:text-red-300 border border-white/[0.07] text-[10px] font-medium text-zinc-400 transition-colors shrink-0"
+                >
+                  Hapus
+                </button>
+              </div>
+            )}
+
             {/* Upload & Sync Buttons */}
             <div className="grid grid-cols-1 gap-1.5">
               <button
