@@ -3,6 +3,7 @@ import Toast from './components/common/Toast';
 import AppHeader from './components/layout/AppHeader';
 import AppSidebar from './components/sidebar/AppSidebar';
 import PosterCanvas from './components/layout/PosterCanvas';
+import VideoStudioWorkspace from './components/video/VideoStudioWorkspace';
 
 import {
   useTemplateState,
@@ -122,6 +123,9 @@ export default function App() {
       />
 
       {/* Main Studio Workspace */}
+      {activeTemplate === 'video' ? (
+        <VideoStudioWorkspace t2Data={t2Data} showToast={showToast} />
+      ) : (
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Left Control Sidebar */}
         <AppSidebar
@@ -180,6 +184,7 @@ export default function App() {
           setSelectedSlot={setSelectedSlot}
         />
       </div>
+      )}
     </div>
   );
 }

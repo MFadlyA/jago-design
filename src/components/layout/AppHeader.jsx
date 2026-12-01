@@ -5,6 +5,7 @@ import {
   HelpCircle,
   Cpu,
   Camera,
+  Film,
   Palette,
   RotateCcw,
   Download
@@ -117,10 +118,24 @@ export default function AppHeader({
           <span className="hidden xl:inline">Gameplay Galeri</span>
           <span className="xl:hidden">Galeri</span>
         </button>
+        <button
+          onClick={() => setActiveTemplate('video')}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
+            activeTemplate === 'video'
+              ? 'bg-gradient-to-r from-amber-500/25 to-yellow-500/15 text-amber-200 border border-amber-400/40 shadow-sm'
+              : 'text-amber-300/80 hover:text-amber-200'
+          }`}
+        >
+          <Film className="w-3.5 h-3.5" />
+          <span className="hidden xl:inline">Video Promo</span>
+          <span className="xl:hidden">Video</span>
+        </button>
       </div>
 
       {/* Actions Toolbar */}
       <div className="flex items-center gap-2.5">
+        {activeTemplate !== 'video' && (
+          <>
         {/* Quick RGB Colors Button */}
         <button
           onClick={() => {
@@ -191,6 +206,8 @@ export default function AppHeader({
           <Download className="w-3.5 h-3.5" />
           <span>{exportingMode === 'hd' ? 'Mengekspor HD...' : 'Download HD'}</span>
         </button>
+          </>
+        )}
       </div>
     </header>
   );
