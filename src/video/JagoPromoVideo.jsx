@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   AbsoluteFill,
-  Audio,
   Img,
   Sequence,
   interpolate,
@@ -9,6 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import { Audio } from '@remotion/media';
 
 const SERIF = "'Playfair Display', 'Cinzel', Georgia, 'Times New Roman', serif";
 const BG_DARK = '#06080D';
