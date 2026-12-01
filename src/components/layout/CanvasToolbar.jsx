@@ -1,5 +1,5 @@
 import React from 'react';
-import { ZoomIn, ZoomOut, X, LayoutGrid } from 'lucide-react';
+import { ZoomIn, ZoomOut, X } from 'lucide-react';
 import {
   POSTER_ASPECT_RATIOS,
   getTemplateAspectRatio,
@@ -31,6 +31,14 @@ export default function CanvasToolbar({
     t5Data
   });
 
+  const activeSpec = POSTER_ASPECT_RATIOS.find((r) => r.id === currentRatio);
+  const dimensionLabel =
+    activeTemplate === 'template1' && currentRatio === '1:1'
+      ? '1000×1000'
+      : activeSpec
+        ? `${activeSpec.width}×${activeSpec.height}`
+        : '960×960';
+
   const getFitZoom = () => getFitZoomForRatio(activeTemplate, currentRatio);
 
   const handleRatioChange = (ratio) => {
@@ -49,83 +57,94 @@ export default function CanvasToolbar({
   };
 
   return (
-    <div className="sticky top-2 z-30 flex items-center gap-3 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 px-4 py-1.5 rounded-full mb-6 shadow-xl text-xs flex-wrap justify-center">
-      {/* Aspect Ratio Switcher for All Templates */}
-      <div className="flex items-center gap-1 pr-2 border-r border-slate-800">
-        <span className="text-[11px] text-slate-400 font-medium mr-1 hidden sm:inline-flex items-center gap-1">
-          <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
-          Rasio:
-        </span>
-        {POSTER_ASPECT_RATIOS.map((r) => {
-          const active = currentRatio === r.id;
-          return (
-            <button
-              key={r.id}
-              onClick={() => handleRatioChange(r.id)}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${
-                active
-                  ? 'bg-amber-400 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-              title={`Ubah aspek rasio ke ${r.name} (${r.sub})`}
-            >
-              {r.name}
-            </button>
-          );
-        })}
+    <div className="sticky top-2 z-30 flex flex-col items-center gap-2 mb-5">
+      {/* Precision Studio Dock */}
+      <div className="flex items-center gap-2 bg-[#141417]/95 backdrop-blur-md border border-white/[0.09] px-3 py-1.5 rounded-xl shadow-[0_8px_28px_rgba(0,0,0,0.55)] text-xs flex-wrap justify-center">
+        {/* Aspect Ratio Controls */}
+        <div className="flex items-center gap-1">
+          {POSTER_ASPECT_RATIOS.map((r) => {
+            const active = currentRatio === r.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => handleRatioChange(r.id)}
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#26262b] text-[#e5b85b] font-semibold'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                }`}
+                title={`${r.name} — ${r.sub}`}
+              >
+                {r.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Technical Dimension Readout (Signature Detail) */}
+        <div className="hidden sm:flex items-center px-2 border-l border-white/[0.08] font-mono text-[11px] text-zinc-500 select-none">
+          {dimensionLabel}px
+        </div>
+
+        {/* Zoom Controls */}
+        <div className="flex items-center gap-0.5 pl-2 border-l border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.08).toFixed(2)))}
+            className="p-1.5 hover:bg-white/[0.06] rounded-md text-zinc-400 hover:text-zinc-100 transition-colors"
+            title="Perkecil"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <span className="font-mono text-zinc-200 w-11 text-center text-[11px] font-medium">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))}
+            className="p-1.5 hover:bg-white/[0.06] rounded-md text-zinc-400 hover:text-zinc-100 transition-colors"
+            title="Perbesar"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Zoom Presets */}
+        <div className="flex items-center gap-0.5 pl-2 border-l border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setZoom(getFitZoom())}
+            className="px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors"
+            title="Sesuaikan otomatis ke layar"
+          >
+            Fit
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            className="px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors"
+            title="Ukuran asli 100%"
+          >
+            100%
+          </button>
+        </div>
       </div>
 
+      {/* Quiet Dismissible Helper */}
       {showTips && (
-        <div className="flex items-center gap-2 text-slate-300 hidden md:flex">
-          <span className="text-amber-400 font-medium">✨ Tips:</span>
-          <span>Klik langsung gambar atau teks pada poster untuk mengedit</span>
+        <div className="hidden md:inline-flex items-center gap-2 text-[11px] text-zinc-500">
+          <span>Klik langsung teks atau gambar pada poster untuk mengedit</span>
           <button
+            type="button"
             onClick={() => setShowTips(false)}
-            className="text-slate-500 hover:text-slate-300 ml-1"
+            className="text-zinc-600 hover:text-zinc-300 transition-colors"
+            title="Sembunyikan petunjuk"
           >
             <X className="w-3 h-3" />
           </button>
-          <div className="h-3 w-[1px] bg-slate-800 mx-1" />
         </div>
       )}
-
-      {/* Zoom Controls */}
-      <div className="flex items-center gap-1.5">
-        <button
-          onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.08).toFixed(2)))}
-          className="p-1 hover:bg-slate-800 rounded-lg text-slate-300 transition"
-          title="Perkecil"
-        >
-          <ZoomOut className="w-3.5 h-3.5" />
-        </button>
-        <span className="font-mono text-slate-300 w-12 text-center text-xs font-medium">
-          {Math.round(zoom * 100)}%
-        </span>
-        <button
-          onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))}
-          className="p-1 hover:bg-slate-800 rounded-lg text-slate-300 transition"
-          title="Perbesar"
-        >
-          <ZoomIn className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Zoom Presets */}
-      <div className="flex items-center gap-1 pl-1 border-l border-slate-800">
-        <button
-          onClick={() => setZoom(getFitZoom())}
-          className="px-2 py-0.5 rounded-md text-[11px] text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => setZoom(1)}
-          className="px-2 py-0.5 rounded-md text-[11px] text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
-        >
-          100%
-        </button>
-      </div>
     </div>
   );
 }
-

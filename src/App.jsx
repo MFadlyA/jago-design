@@ -85,7 +85,7 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950">
+    <div className="min-h-screen bg-[#0a0a0b] text-zinc-100 flex flex-col font-sans selection:bg-[#e5b85b] selection:text-zinc-950">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}

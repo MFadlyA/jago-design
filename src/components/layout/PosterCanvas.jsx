@@ -34,7 +34,7 @@ export default function PosterCanvas({
   setSelectedSlot
 }) {
   return (
-    <main className="flex-1 canvas-grid-bg relative overflow-auto flex flex-col items-center justify-start p-4 sm:p-8 min-h-[calc(100vh-4rem)]">
+    <main className="flex-1 canvas-grid-bg relative overflow-auto flex flex-col items-center justify-start p-4 sm:p-6 min-h-[calc(100vh-3.5rem)]">
       {/* Floating Canvas Controls Bar */}
       <CanvasToolbar
         showTips={showTips}
@@ -56,7 +56,7 @@ export default function PosterCanvas({
 
       {/* SCALABLE POSTER ARTBOARD */}
       <div
-        className={`transition-transform origin-top duration-150 rounded-[4px] shadow-[0_30px_90px_rgba(0,0,0,0.95)] ring-1 ring-white/10 ${
+        className={`transition-transform origin-top duration-150 rounded-[2px] shadow-[0_24px_72px_rgba(0,0,0,0.85)] ring-1 ring-white/[0.08] ${
           posterTheme === 'calm' ? 'theme-calm' : 'theme-classic'
         }`}
         style={{ transform: `scale(${zoom})`, ...artboardCssVars }}

@@ -5,10 +5,9 @@ export default function Toast({ message }) {
   if (!message) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-slate-900 text-amber-200 font-medium px-4 py-3 rounded-2xl border border-amber-400/30 shadow-2xl backdrop-blur-md animate-fade-in">
-      <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+    <div className="fixed bottom-5 right-5 z-50 pointer-events-none flex items-center gap-2.5 bg-[#18181b] text-zinc-100 font-medium px-3.5 py-2.5 rounded-xl border border-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.6)] animate-fade-in">
+      <CheckCircle2 className="w-4 h-4 text-[#e5b85b] shrink-0" />
       <span className="text-xs">{message}</span>
     </div>
   );
 }
-

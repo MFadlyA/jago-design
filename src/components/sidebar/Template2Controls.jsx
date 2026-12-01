@@ -3,6 +3,9 @@ import { Upload } from 'lucide-react';
 import { PRESET_GAMES, DEFAULT_ENSHROUDED_SVG_DATA } from '../../constants/gamePresets';
 import AspectRatioSelector from '../common/AspectRatioSelector';
 
+const INPUT_CLASS =
+  'w-full bg-[#0b0b0d] border border-white/[0.09] rounded-lg px-2.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 transition-colors';
+
 export function Template2ImagesControls({
   t2Data,
   setT2Data,
@@ -11,50 +14,53 @@ export function Template2ImagesControls({
   showToast
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <AspectRatioSelector
         currentRatio={t2Data.aspectRatio || '1:1'}
         onSelectRatio={(ratio) => setT2Data({ ...t2Data, aspectRatio: ratio })}
       />
 
       {/* Cover Box Game */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Cover Box Game (Template 2)
+      <section className="pt-4 border-t border-white/[0.07] space-y-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Cover Game Utama
         </h3>
-        <div className="flex gap-3.5 items-start">
+        <div className="flex gap-3 items-start">
           <div
             onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
-            className="w-24 aspect-[3/4] rounded-xl overflow-hidden border border-sky-400/60 relative group cursor-pointer shrink-0 bg-slate-950"
+            className="w-20 aspect-[3/4] rounded-lg overflow-hidden border border-white/[0.12] relative group cursor-pointer shrink-0 bg-[#0b0b0d]"
           >
             <img
               src={t2Data.gameCover}
               alt="Cover"
               className="w-full h-full object-contain p-1"
             />
-            <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition">
-              <Upload className="w-5 h-5 text-amber-300" />
+            <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+              <Upload className="w-4 h-4 text-zinc-100" />
             </div>
           </div>
 
           <div className="flex-1 space-y-2">
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
+                type="button"
                 onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
-                className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-200 via-amber-300 to-amber-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:brightness-105 transition"
+                className="flex-1 py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Upload Cover</span>
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedSlot({ template: 't2', type: 'cover' })}
-                className="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+                className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] text-zinc-200 border border-white/[0.08] text-xs font-medium transition-colors"
               >
                 Atur
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() =>
                 setT2Data({
                   ...t2Data,
@@ -66,78 +72,84 @@ export function Template2ImagesControls({
                   coverY: 0
                 })
               }
-              className="w-full py-1.5 px-3 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 border border-slate-700/60 text-xs font-medium transition"
+              className="w-full py-1.5 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-400 hover:text-zinc-200 border border-white/[0.07] text-xs font-medium transition-colors"
             >
-              Reset ke Enshrouded
+              Kembalikan ke Enshrouded
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Logo Brand & Background for Template 2 */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Logo Brand & Background (T2)
+      {/* Logo & Background */}
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Logo &amp; Latar Belakang
         </h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
+            type="button"
             onClick={() => {
               setSelectedSlot({ template: 't2', type: 'logo' });
               triggerSlotUpload({ template: 't2', type: 'logo' });
             }}
-            className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+            className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-amber-300" />
+            <Upload className="w-3.5 h-3.5 text-zinc-400" />
             <span>Upload Logo</span>
           </button>
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't2', type: 'logo' })}
-            className="py-2 px-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+            className="py-2 px-2.5 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
           >
             Atur Logo
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
+            type="button"
             onClick={() => {
               setSelectedSlot({ template: 't2', type: 'bgOverlay' });
               triggerSlotUpload({ template: 't2', type: 'bgOverlay' });
             }}
-            className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+            className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-amber-300" />
-            <span>{t2Data.customBgOverlay ? 'Ganti BG' : 'Upload BG'}</span>
+            <Upload className="w-3.5 h-3.5 text-zinc-400" />
+            <span>{t2Data.customBgOverlay ? 'Ganti Latar' : 'Upload Latar'}</span>
           </button>
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't2', type: 'bgOverlay' })}
-            className="py-2 px-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+            className="py-2 px-2.5 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
           >
-            Atur BG
+            Atur Latar
           </button>
         </div>
         {t2Data.customBgOverlay && (
           <button
+            type="button"
             onClick={() => {
               setT2Data({ ...t2Data, customBgOverlay: null, bgZoom: 1, bgX: 0, bgY: 0 });
-              showToast('Background kustom dihapus');
+              showToast('Latar kustom dihapus');
             }}
-            className="w-full text-[11px] text-red-400 hover:underline text-center"
+            className="w-full text-[11px] text-red-400 hover:text-red-300 text-center pt-1"
           >
-            Hapus Background Kustom
+            Hapus Latar Kustom
           </button>
         )}
-      </div>
+      </section>
 
-      {/* Quick Game Presets */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+      {/* Game Presets */}
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
           Preset Game Populer
         </h3>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {PRESET_GAMES.map((g, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => {
                 setT2Data({
                   ...t2Data,
@@ -149,83 +161,81 @@ export function Template2ImagesControls({
                   coverY: 0,
                   coverFit: 'contain'
                 });
-                showToast(`Preset ${g.name} diterapkan!`);
+                showToast(`Preset ${g.name} diterapkan`);
               }}
-              className="group text-left rounded-xl overflow-hidden border border-slate-800 hover:border-amber-400/50 transition bg-slate-950"
+              className="group text-left rounded-lg overflow-hidden border border-white/[0.07] hover:border-white/[0.2] transition-colors bg-[#161619]"
             >
-              <div className="aspect-[4/3] overflow-hidden">
+              <div className="aspect-[4/3] overflow-hidden bg-[#0b0b0d]">
                 <img
                   src={g.url}
                   alt={g.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <p className="text-[10px] font-semibold text-slate-300 p-1.5 truncate">
+              <p className="text-[11px] font-medium text-zinc-300 px-1.5 py-1 truncate">
                 {g.name}
               </p>
             </button>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
 export function Template2TextsControls({ t2Data, setT2Data }) {
   return (
-    <>
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Judul & Header Game
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Judul &amp; Header Game
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-slate-400 block mb-1">Plakat Atas</label>
+            <label className="text-[11px] text-zinc-400 block mb-1">Plakat Atas</label>
             <input
               type="text"
               value={t2Data.topPlaque}
               onChange={(e) => setT2Data({ ...t2Data, topPlaque: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400/50"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="text-[11px] text-slate-400 block mb-1">Judul Poster</label>
+            <label className="text-[11px] text-zinc-400 block mb-1">Judul Poster</label>
             <input
               type="text"
               value={t2Data.mainTitle}
               onChange={(e) => setT2Data({ ...t2Data, mainTitle: e.target.value })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400/50"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">
-            Nama Judul Game
-          </label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Nama Game</label>
           <input
             type="text"
             value={t2Data.gameTitle}
             onChange={(e) => setT2Data({ ...t2Data, gameTitle: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400/50"
+            className={`${INPUT_CLASS} font-semibold`}
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Genre Game</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Genre</label>
           <input
             type="text"
             value={t2Data.gameSubtitle}
             onChange={(e) => setT2Data({ ...t2Data, gameSubtitle: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-400/50"
+            className={INPUT_CLASS}
           />
         </div>
-      </div>
+      </section>
 
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          4 Poin Fitur & Banner
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          4 Poin Fitur &amp; Banner
         </h3>
         {t2Data.features.map((feat, idx) => (
-          <div key={feat.id} className="flex gap-2">
+          <div key={feat.id} className="flex gap-1.5">
             <input
               type="text"
               value={feat.text}
@@ -234,7 +244,7 @@ export function Template2TextsControls({ t2Data, setT2Data }) {
                 updated[idx] = { ...feat, text: e.target.value };
                 setT2Data({ ...t2Data, features: updated });
               }}
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400/50"
+              className={INPUT_CLASS}
             />
             {idx === 0 && (
               <input
@@ -245,25 +255,22 @@ export function Template2TextsControls({ t2Data, setT2Data }) {
                   updated[idx] = { ...feat, highlight: e.target.value };
                   setT2Data({ ...t2Data, features: updated });
                 }}
-                className="w-20 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400/50 text-center"
+                className="w-20 bg-[#0b0b0d] border border-white/[0.09] rounded-lg px-2 py-2 text-xs font-semibold text-[#e5b85b] text-center focus:outline-none focus:border-[#e5b85b]/60 shrink-0"
               />
             )}
           </div>
         ))}
 
         <div className="pt-2">
-          <label className="text-[11px] text-slate-400 block mb-1">
-            Banner Bawah
-          </label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Banner Bawah</label>
           <input
             type="text"
             value={t2Data.bannerText}
             onChange={(e) => setT2Data({ ...t2Data, bannerText: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-200 focus:outline-none focus:border-amber-400/50"
+            className={`${INPUT_CLASS} font-semibold`}
           />
         </div>
-      </div>
-    </>
+      </section>
+    </div>
   );
 }
-

@@ -1,19 +1,24 @@
 import React from 'react';
-import { LayoutGrid } from 'lucide-react';
 import { POSTER_ASPECT_RATIOS } from '../../constants/aspectRatios';
 
+const RATIO_ICON_CLASSES = {
+  '3:4': 'w-2.5 h-3.5',
+  '16:9': 'w-4 h-2.5',
+  '1:1': 'w-3 h-3',
+  '2:1': 'w-4.5 h-2'
+};
+
 /**
- * Shared Sidebar Aspect Ratio Selector Card for all templates (3:4, 16:9, 1:1, 2:1)
+ * Shared Inspector Aspect Ratio Selector for all templates (3:4, 16:9, 1:1, 2:1)
  */
 export default function AspectRatioSelector({ currentRatio = '1:1', onSelectRatio }) {
   return (
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-3.5 space-y-2.5">
+    <section className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-          <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
-          Format Aspek Rasio
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Ukuran Kanvas
         </h3>
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold">
+        <span className="text-[11px] font-mono text-zinc-500">
           {currentRatio}
         </span>
       </div>
@@ -23,17 +28,30 @@ export default function AspectRatioSelector({ currentRatio = '1:1', onSelectRati
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onSelectRatio(item.id)}
-              className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl text-center transition border ${
+              title={`${item.name} — ${item.sub} (${item.width}×${item.height}px)`}
+              className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg text-center transition-colors border ${
                 active
-                  ? 'bg-amber-400 text-slate-950 border-amber-300 font-bold shadow-md shadow-amber-400/20'
-                  : 'bg-slate-950/70 hover:bg-slate-800 border-slate-800 text-slate-300'
+                  ? 'bg-[#e5b85b]/12 text-[#f2d089] border-[#e5b85b]/50'
+                  : 'bg-[#161619] hover:bg-[#1c1c20] border-white/[0.07] text-zinc-300'
               }`}
             >
-              <span className="text-xs leading-none">{item.name}</span>
+              <div className="h-4 flex items-center justify-center mb-1">
+                <span
+                  className={`block rounded-[2px] border ${
+                    RATIO_ICON_CLASSES[item.id] || 'w-3 h-3'
+                  } ${
+                    active
+                      ? 'border-[#e5b85b] bg-[#e5b85b]/20'
+                      : 'border-zinc-500 bg-transparent'
+                  }`}
+                />
+              </div>
+              <span className="text-xs font-medium leading-none">{item.name}</span>
               <span
-                className={`text-[9px] mt-1 uppercase tracking-tight ${
-                  active ? 'text-slate-950 font-semibold' : 'text-slate-500'
+                className={`text-[10px] mt-1 leading-none ${
+                  active ? 'text-[#e5b85b]/80' : 'text-zinc-500'
                 }`}
               >
                 {item.sub}
@@ -42,6 +60,6 @@ export default function AspectRatioSelector({ currentRatio = '1:1', onSelectRati
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

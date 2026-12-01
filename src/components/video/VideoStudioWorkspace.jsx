@@ -1,9 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Player } from '@remotion/player';
 import {
-  Film,
   Upload,
-  Sparkles,
   Download,
   Volume2,
   Music,
@@ -12,8 +10,6 @@ import {
   RefreshCw,
   Check,
   Loader2,
-  Image as ImageIcon,
-  Sliders,
 } from 'lucide-react';
 import JagoPromoVideo, {
   PROMO_DURATION,
@@ -264,7 +260,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#0b0f19]">
+    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#0a0a0b]">
       {/* Hidden Inputs */}
       <input
         ref={posterInputRef}
@@ -282,18 +278,18 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       />
 
       {/* LEFT SIDEBAR: Video Generator Controls */}
-      <aside className="w-full lg:w-[410px] border-r border-slate-800/80 bg-[#0d121f] flex flex-col overflow-y-auto shrink-0">
-        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center">
-              <Film className="w-4 h-4 text-amber-300" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-100">Video Promo Generator</h2>
-              <p className="text-[11px] text-slate-400">Poster → Video 9:16 + Narasi &amp; SFX</p>
-            </div>
+      <aside className="w-full lg:w-[390px] border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111113] flex flex-col h-auto lg:h-[calc(100vh-3.5rem)] shrink-0">
+        <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+          <div>
+            <h2 className="text-[13px] font-semibold text-zinc-100 tracking-tight">
+              Video Promo Studio
+            </h2>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              Poster ke video vertikal 9:16 lengkap dengan narasi &amp; SFX
+            </p>
           </div>
           <button
+            type="button"
             onClick={() => {
               setVideoProps({ ...DEFAULT_VIDEO_PROPS });
               setDurationInFrames(PROMO_DURATION);
@@ -303,141 +299,144 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                 buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
               );
               setVoiceLabel('VO Universal (Cocok Semua Game)');
-              showToast('Template video di-reset ke default');
+              showToast('Template video dikembalikan ke default');
             }}
-            title="Reset ke Default"
-            className="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-400 hover:text-amber-300 transition"
+            title="Reset ke pengaturan awal"
+            className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="p-4 space-y-5 flex-1">
+        <div className="p-4 space-y-5 flex-1 overflow-y-auto">
           {/* 1. UPLOAD POSTER GAME */}
           <section className="space-y-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
-              <ImageIcon className="w-3.5 h-3.5" />
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               1. Sumber Poster / Cover
-            </label>
+            </h3>
 
             {/* Mode Crop Toggle */}
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-2 gap-1 bg-[#0a0a0c] p-0.5 rounded-lg border border-white/[0.08]">
               <button
+                type="button"
                 onClick={() => handleSwitchCropMode('jago-poster')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                className={`py-1.5 px-2 rounded-md text-[11px] font-medium transition-colors ${
                   cropMode === 'jago-poster'
-                    ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#202024] text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Auto-Crop Poster Jago
+                Auto-Crop Poster
               </button>
               <button
+                type="button"
                 onClick={() => handleSwitchCropMode('full-cover')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                className={`py-1.5 px-2 rounded-md text-[11px] font-medium transition-colors ${
                   cropMode === 'full-cover'
-                    ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#202024] text-zinc-100'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Cover Game Penuh
+                Cover Penuh
               </button>
             </div>
 
             {/* Upload & Sync Buttons */}
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-1.5">
               <button
+                type="button"
                 onClick={() => posterInputRef.current?.click()}
-                className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-amber-400/40 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-400/70 text-amber-200 font-semibold text-xs flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 px-3 rounded-lg border border-dashed border-white/[0.2] bg-[#161619] hover:bg-[#1c1c20] hover:border-[#e5b85b]/50 text-zinc-100 font-medium text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <Upload className="w-4 h-4" />
+                <Upload className="w-3.5 h-3.5 text-[#e5b85b]" />
                 Upload Poster Game (JPG / PNG)
               </button>
 
               <button
+                type="button"
                 onClick={handleSyncFromSingleShowcase}
-                className="w-full py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+                className="w-full py-2 px-3 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-300 hover:text-zinc-100 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Wand2 className="w-3.5 h-3.5 text-amber-300" />
-                Tarik Desain dari Tab Single Showcase
+                <Wand2 className="w-3.5 h-3.5 text-zinc-400" />
+                Tarik Desain dari Single Showcase
               </button>
             </div>
           </section>
 
           {/* 2. TEKS & PLATFORM */}
-          <section className="space-y-3 pt-2 border-t border-slate-800/80">
-            <label className="text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5" />
-              2. Detail Game & Teks
-            </label>
+          <section className="space-y-3 pt-4 border-t border-white/[0.07]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              2. Detail Game &amp; Teks
+            </h3>
 
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
-                <span className="text-[11px] text-slate-400 block mb-1">Judul Utama</span>
+                <span className="text-[11px] text-zinc-400 block mb-1">Judul Utama</span>
                 <input
                   type="text"
                   value={videoProps.gameTitle}
                   onChange={(e) => updateProp('gameTitle', e.target.value.toUpperCase())}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-slate-100 font-semibold focus:outline-none focus:border-amber-400"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
               <div>
-                <span className="text-[11px] text-slate-400 block mb-1">Seri / Angka</span>
+                <span className="text-[11px] text-zinc-400 block mb-1">Seri / Angka</span>
                 <input
                   type="text"
                   value={videoProps.gameSubtitle}
                   onChange={(e) => updateProp('gameSubtitle', e.target.value.toUpperCase())}
                   placeholder="2077"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-amber-200 font-semibold focus:outline-none focus:border-amber-400"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[11px] text-slate-400 block mb-1">Genre</span>
+                <span className="text-[11px] text-zinc-400 block mb-1">Genre</span>
                 <input
                   type="text"
                   value={videoProps.genre}
                   onChange={(e) => updateProp('genre', e.target.value.toUpperCase())}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
               <div>
-                <span className="text-[11px] text-slate-400 block mb-1">Plat Atas</span>
+                <span className="text-[11px] text-zinc-400 block mb-1">Plat Atas</span>
                 <input
                   type="text"
                   value={videoProps.badgeTop}
                   onChange={(e) => updateProp('badgeTop', e.target.value.toUpperCase())}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
             </div>
 
             <div>
-              <span className="text-[11px] text-slate-400 block mb-1">CTA Banner Bawah</span>
+              <span className="text-[11px] text-zinc-400 block mb-1">CTA Banner Bawah</span>
               <input
                 type="text"
                 value={videoProps.ctaText}
                 onChange={(e) => updateProp('ctaText', e.target.value.toUpperCase())}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
               />
             </div>
 
             {/* Platform Toggles */}
             <div>
-              <span className="text-[11px] text-slate-400 block mb-1.5">Platform Aktif</span>
+              <span className="text-[11px] text-zinc-400 block mb-1.5">Platform Aktif</span>
               <div className="flex flex-wrap gap-1.5">
                 {ALL_PLATFORMS.map((plat) => {
                   const active = videoProps.platforms.includes(plat);
                   return (
                     <button
                       key={plat}
+                      type="button"
                       onClick={() => togglePlatform(plat)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors flex items-center gap-1 ${
                         active
-                          ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                          : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300'
+                          ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-[#f2d089]'
+                          : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
                       }`}
                     >
                       {active && <Check className="w-3 h-3" />}
@@ -450,54 +449,56 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           </section>
 
           {/* 3. AUDIO, BGM, SFX & VOICEOVER */}
-          <section className="space-y-3 pt-2 border-t border-slate-800/80">
-            <label className="text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
-              <Volume2 className="w-3.5 h-3.5" />
-              3. Audio & Voiceover Studio
-            </label>
+          <section className="space-y-3 pt-4 border-t border-white/[0.07]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              3. Audio &amp; Voiceover
+            </h3>
 
-            {/* Toggles */}
+            {/* Track Toggles */}
             <div className="grid grid-cols-3 gap-1.5">
               <button
+                type="button"
                 onClick={() => updateProp('enableNarration', !videoProps.enableNarration)}
-                className={`py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
+                className={`py-2 px-2 rounded-lg border text-[11px] font-medium flex flex-col items-center gap-1 transition-colors ${
                   videoProps.enableNarration
-                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-500'
+                    ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-zinc-100'
+                    : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 <Mic className="w-3.5 h-3.5" />
                 Voiceover
               </button>
               <button
+                type="button"
                 onClick={() => updateProp('enableBgm', !videoProps.enableBgm)}
-                className={`py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
+                className={`py-2 px-2 rounded-lg border text-[11px] font-medium flex flex-col items-center gap-1 transition-colors ${
                   videoProps.enableBgm
-                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-500'
+                    ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-zinc-100'
+                    : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 <Music className="w-3.5 h-3.5" />
                 BGM Beat
               </button>
               <button
+                type="button"
                 onClick={() => updateProp('enableSfx', !videoProps.enableSfx)}
-                className={`py-2 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
+                className={`py-2 px-2 rounded-lg border text-[11px] font-medium flex flex-col items-center gap-1 transition-colors ${
                   videoProps.enableSfx
-                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                    : 'bg-slate-900 border-slate-800 text-slate-500'
+                    ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-zinc-100'
+                    : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Volume2 className="w-3.5 h-3.5" />
                 SFX Transisi
               </button>
             </div>
 
             {/* Volume BGM */}
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Volume Musik Latar (BGM)</span>
-                <span className="text-amber-300 font-mono">
+              <div className="flex justify-between text-[11px]">
+                <span className="text-zinc-400">Volume Musik Latar (BGM)</span>
+                <span className="text-zinc-200 font-mono">
                   {Math.round(videoProps.bgmVolume * 100)}%
                 </span>
               </div>
@@ -508,53 +509,54 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                 step="0.02"
                 value={videoProps.bgmVolume}
                 onChange={(e) => updateProp('bgmVolume', parseFloat(e.target.value))}
-                className="w-full"
+                className="w-full cursor-pointer"
               />
             </div>
 
-            {/* Auto-Generate Voiceover + Script Editor */}
-            <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-300 font-medium truncate max-w-[215px]">
+            {/* Voiceover & Script Editor */}
+            <div className="p-3 rounded-xl bg-[#161619] border border-white/[0.08] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-zinc-300 font-medium truncate">
                   {voiceLabel}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                  Broadcast EQ
+                <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                  EQ Studio
                 </span>
               </div>
 
               {/* Voice Character Selector */}
-              <div className="grid grid-cols-1 gap-1 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
+              <div className="grid grid-cols-1 gap-1 bg-[#0b0b0d] p-1 rounded-lg border border-white/[0.07]">
                 {VOICE_OPTIONS.map((v) => (
                   <button
                     key={v.id}
+                    type="button"
                     onClick={() => setSelectedVoice(v.id)}
-                    className={`py-1.5 px-2.5 rounded text-[11px] font-semibold text-left flex items-center justify-between transition ${
+                    className={`py-1.5 px-2.5 rounded-md text-[11px] font-medium text-left flex items-center justify-between transition-colors ${
                       selectedVoice === v.id
-                        ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#202024] text-zinc-100'
+                        : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
                     <span>{v.label}</span>
-                    {selectedVoice === v.id && <Check className="w-3 h-3 text-amber-300" />}
+                    {selectedVoice === v.id && <Check className="w-3 h-3 text-[#e5b85b]" />}
                   </button>
                 ))}
               </div>
 
-              {/* Inline Gemini API Key Box when needed */}
+              {/* Inline Gemini API Key Box */}
               {(needsKeyHint || !geminiApiKey.trim()) && !import.meta.env.VITE_GEMINI_API_KEY && (
-                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/30 space-y-1.5">
+                <div className="p-2.5 rounded-lg bg-[#1d1a14] border border-[#e5b85b]/30 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-amber-200">
-                      Gemini API Key (Gratis untuk Generate VO)
+                    <span className="text-[11px] font-medium text-zinc-200">
+                      Gemini API Key (untuk Generate VO)
                     </span>
                     <a
                       href="https://aistudio.google.com/apikey"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[10px] text-sky-300 hover:underline shrink-0"
+                      className="text-[11px] text-[#e5b85b] hover:underline shrink-0"
                     >
-                      Ambil Key Gratis ↗
+                      Ambil Key ↗
                     </a>
                   </div>
                   <input
@@ -564,8 +566,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                       handleSaveApiKey(e.target.value);
                       if (e.target.value.trim()) setNeedsKeyHint(false);
                     }}
-                    placeholder="Tempel AIzaSy... (disimpan otomatis di browser)"
-                    className="w-full px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] text-slate-100 focus:outline-none focus:border-amber-400"
+                    placeholder="Tempel AIzaSy... (tersimpan lokal di browser)"
+                    className="w-full px-2.5 py-1.5 rounded-md bg-[#0b0b0d] border border-white/[0.1] text-[11px] text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
                   />
                 </div>
               )}
@@ -573,16 +575,17 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               {/* Editable Script */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">Naskah Narasi (otomatis ikut judul)</span>
+                  <span className="text-[11px] text-zinc-400">Naskah Narasi</span>
                   {isScriptCustom && (
                     <button
+                      type="button"
                       onClick={() => {
                         setIsScriptCustom(false);
                         setNarrationScript(
                           buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle)
                         );
                       }}
-                      className="text-[10px] text-amber-300 hover:underline"
+                      className="text-[11px] text-[#e5b85b] hover:underline"
                     >
                       Sinkronkan Judul
                     </button>
@@ -595,34 +598,36 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                     setIsScriptCustom(true);
                     setNarrationScript(e.target.value);
                   }}
-                  className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700/80 text-[11px] text-slate-200 leading-relaxed focus:outline-none focus:border-amber-400 resize-none"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-[11px] text-zinc-200 leading-relaxed focus:outline-none focus:border-[#e5b85b]/60 resize-none"
                 />
               </div>
 
               {/* Generate Auto VO Button */}
               <button
+                type="button"
                 onClick={handleGenerateVoiceover}
                 disabled={isGeneratingVoice}
-                className="w-full py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+                className="w-full py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
               >
                 {isGeneratingVoice ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Membuat & Mastering VO...
+                    Membuat &amp; Mastering VO...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Generate VO Otomatis (Sesuai Judul)
+                    <Mic className="w-3.5 h-3.5" />
+                    Generate VO Otomatis
                   </>
                 )}
               </button>
 
               {/* Upload Custom VO Fallback */}
               <button
+                type="button"
                 onClick={() => voiceInputRef.current?.click()}
                 disabled={isMasteringVoice}
-                className="w-full py-1.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
+                className="w-full py-1.5 px-3 rounded-lg bg-[#1d1d21] hover:bg-[#26262b] border border-white/[0.08] text-zinc-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
               >
                 {isMasteringVoice ? (
                   <>
@@ -631,8 +636,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   </>
                 ) : (
                   <>
-                    <Mic className="w-3.5 h-3.5 text-slate-400" />
-                    Atau Upload File VO Sendiri
+                    <Upload className="w-3.5 h-3.5 text-zinc-400" />
+                    Upload File VO Sendiri
                   </>
                 )}
               </button>
@@ -641,11 +646,12 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         </div>
 
         {/* EXPORT BUTTON STICKY FOOTER */}
-        <div className="p-4 border-t border-slate-800/80 bg-[#0b101c] sticky bottom-0 space-y-2">
+        <div className="p-4 border-t border-white/[0.08] bg-[#111113] sticky bottom-0 space-y-2">
           <button
+            type="button"
             onClick={handleExportVideo}
             disabled={isExportingVideo}
-            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-500 hover:brightness-110 disabled:opacity-70 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#e5b85b] hover:bg-[#ecc470] disabled:opacity-60 text-zinc-950 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
           >
             {isExportingVideo ? (
               <>
@@ -661,9 +667,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           </button>
 
           {isExportingVideo && (
-            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-1 w-full rounded-full bg-zinc-800 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-200"
+                className="h-full bg-[#e5b85b] transition-all duration-200"
                 style={{ width: `${exportProgress}%` }}
               />
             </div>
@@ -671,48 +677,44 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         </div>
       </aside>
 
-      {/* RIGHT WORKSPACE: Live Remotion Player Preview */}
+      {/* RIGHT WORKSPACE: Clean Precision Studio Monitor */}
       <main className="flex-1 canvas-grid-bg flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto relative">
-        {/* Top Info Strip */}
-        <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-slate-300">
-          <span className="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80">
-            9:16 Vertical (1080×1920)
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80">
-            30 FPS • {(durationInFrames / 30).toFixed(1)} Detik (Auto-Sync VO)
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200">
-            Live Preview Remotion Engine
-          </span>
+        {/* Technical Spec Readout */}
+        <div className="mb-4 flex items-center gap-3 px-3 py-1.5 rounded-lg bg-[#141417]/95 border border-white/[0.08] font-mono text-[11px] text-zinc-400">
+          <span className="text-zinc-200 font-medium">1080×1920</span>
+          <span className="text-zinc-700">•</span>
+          <span>9:16</span>
+          <span className="text-zinc-700">•</span>
+          <span>30 FPS</span>
+          <span className="text-zinc-700">•</span>
+          <span>{(durationInFrames / 30).toFixed(1)}s</span>
         </div>
 
-        {/* Phone / Reels Frame Container */}
+        {/* Clean Precision Monitor Frame */}
         <div
-          className="relative rounded-[28px] p-2.5 bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-700/70 shadow-2xl shadow-black/80"
+          className="relative rounded-xl overflow-hidden bg-black border border-white/[0.1] shadow-[0_24px_72px_rgba(0,0,0,0.85)]"
           style={{
             height: 'min(76vh, 760px)',
             aspectRatio: '9 / 16',
           }}
         >
-          <div className="w-full h-full rounded-[20px] overflow-hidden bg-black">
-            <Player
-              component={JagoPromoVideo}
-              inputProps={videoProps}
-              durationInFrames={durationInFrames}
-              fps={30}
-              compositionWidth={1080}
-              compositionHeight={1920}
-              style={{ width: '100%', height: '100%' }}
-              controls
-              loop
-              acknowledgeRemotionLicense
-            />
-          </div>
+          <Player
+            component={JagoPromoVideo}
+            inputProps={videoProps}
+            durationInFrames={durationInFrames}
+            fps={30}
+            compositionWidth={1080}
+            compositionHeight={1920}
+            style={{ width: '100%', height: '100%' }}
+            controls
+            loop
+            acknowledgeRemotionLicense
+          />
         </div>
 
-        <p className="mt-3 text-[11px] text-slate-400 text-center max-w-md">
-          Klik <strong className="text-slate-200">Play</strong> untuk preview animasi & suara secara real-time, lalu klik{' '}
-          <strong className="text-amber-300">Export & Download Video</strong> untuk menyimpan file video lengkap dengan BGM, SFX, dan Voiceover.
+        <p className="mt-3 text-[11px] text-zinc-500 text-center max-w-md">
+          Tekan <span className="text-zinc-300 font-medium">Play</span> untuk preview animasi &amp; audio real-time, lalu klik{' '}
+          <span className="text-zinc-300 font-medium">Render &amp; Download MP4</span> untuk menyimpan video.
         </p>
       </main>
     </div>

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
   RotateCcw,
-  Sparkles,
-  SlidersHorizontal,
   Check,
-  Pipette
+  Pipette,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import {
   clampRgb,
@@ -25,51 +25,50 @@ export default function TemplateColorControls({
   const currentDefaults = DEFAULT_TEMPLATE_COLORS[activeTemplate] || DEFAULT_TEMPLATE_COLORS.template1;
   const currentColors = { ...currentDefaults, ...(colors || {}) };
 
-  // Determine available color targets for the active template
   const getTargetOptions = () => {
     switch (activeTemplate) {
       case 'template1':
         return [
-          { key: 'primary', label: 'Warna Utama (Gold)', desc: 'Judul 3D, border rim, pita, podium' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar kanvas poster' }
+          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, bingkai, pita, dan podium' },
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar latar belakang poster' }
         ];
       case 'template2':
         return [
-          { key: 'primary', label: 'Warna Utama (Gold)', desc: 'Judul 3D, plakat, pita, badge' },
-          { key: 'cardGlow', label: 'Glow Card Game', desc: 'Aura bercahaya & border cover game' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar kanvas poster' }
+          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, plakat, pita, dan badge' },
+          { key: 'cardGlow', label: 'Aksen Kartu', desc: 'Border dan cahaya kartu game' },
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar latar belakang poster' }
         ];
       case 'template3':
         return [
-          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, card border, bullet Q&A' },
-          { key: 'mesh', label: 'Polygon Mesh', desc: 'Garis wireframe & node jaring teknologi' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar kanvas poster' }
+          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, border kartu, dan penanda' },
+          { key: 'mesh', label: 'Jaring Poligon', desc: 'Garis wireframe latar belakang' },
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar latar belakang poster' }
         ];
       case 'template4':
         return [
-          { key: 'primary', label: 'Warna Header', desc: 'Plakat judul & aksen luxury' },
-          { key: 'minSpec', label: 'Min Specs (Cyan)', desc: 'Aksen panel Minimum Requirements' },
-          { key: 'recSpec', label: 'Rec Specs (Gold)', desc: 'Aksen panel Recommended Requirements' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar kanvas poster' }
+          { key: 'primary', label: 'Warna Header', desc: 'Plakat judul dan aksen bingkai' },
+          { key: 'minSpec', label: 'Spek Minimum', desc: 'Aksen panel Minimum Requirements' },
+          { key: 'recSpec', label: 'Spek Rekomendasi', desc: 'Aksen panel Recommended' },
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar latar belakang poster' }
         ];
       case 'template5':
         return [
-          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, plakat, logo rim' },
-          { key: 'frameGlow', label: 'Frame Glow', desc: 'Aksen border slot screenshot' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar kanvas poster' }
+          { key: 'primary', label: 'Warna Utama', desc: 'Judul 3D, plakat, dan bingkai logo' },
+          { key: 'frameGlow', label: 'Bingkai Foto', desc: 'Aksen tepi slot screenshot' },
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar latar belakang poster' }
         ];
       default:
         return [
           { key: 'primary', label: 'Warna Utama', desc: 'Aksen warna template' },
-          { key: 'background', label: 'Background', desc: 'Warna dasar' }
+          { key: 'background', label: 'Latar Kanvas', desc: 'Warna dasar' }
         ];
     }
   };
 
   const targets = getTargetOptions();
   const [selectedTargetKey, setSelectedTargetKey] = useState(targets[0]?.key || 'primary');
+  const [showManualRgb, setShowManualRgb] = useState(false);
 
-  // Ensure valid selected target
   const activeTargetKey = targets.some((t) => t.key === selectedTargetKey)
     ? selectedTargetKey
     : targets[0]?.key || 'primary';
@@ -85,287 +84,144 @@ export default function TemplateColorControls({
     activeColorRgb.g === defaultColorRgb.g &&
     activeColorRgb.b === defaultColorRgb.b;
 
-  // Handle direct RGB channel change
   const handleRgbChange = (channel, value) => {
     const clamped = clampRgb(value);
-    const updatedRgb = {
-      ...activeColorRgb,
-      [channel]: clamped
-    };
-    const nextColors = {
-      ...currentColors,
-      [activeTargetKey]: updatedRgb
-    };
-    onChangeColors(nextColors);
+    const updatedRgb = { ...activeColorRgb, [channel]: clamped };
+    onChangeColors({ ...currentColors, [activeTargetKey]: updatedRgb });
   };
 
-  // Handle Hex or Color Picker change
   const handleHexChange = (hexValue) => {
     const rgb = hexToRgb(hexValue);
-    const nextColors = {
-      ...currentColors,
-      [activeTargetKey]: rgb
-    };
-    onChangeColors(nextColors);
+    onChangeColors({ ...currentColors, [activeTargetKey]: rgb });
   };
 
-  // Reset only the current active target
   const handleResetCurrentTarget = () => {
-    const nextColors = {
-      ...currentColors,
-      [activeTargetKey]: { ...defaultColorRgb }
-    };
-    onChangeColors(nextColors);
+    onChangeColors({ ...currentColors, [activeTargetKey]: { ...defaultColorRgb } });
     if (showToast) {
-      showToast(`Warna ${targets.find((t) => t.key === activeTargetKey)?.label} di-reset ke default`);
+      showToast(`Warna ${targets.find((t) => t.key === activeTargetKey)?.label} dikembalikan ke default`);
     }
   };
 
-  // Reset ALL colors of the active template
   const handleResetAllTemplateColors = () => {
     onResetColors();
     if (showToast) {
-      showToast('Semua warna template berhasil dikembalikan ke default!');
+      showToast('Semua warna template dikembalikan ke default');
     }
   };
 
   return (
-    <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 space-y-4 shadow-xl">
-      {/* HEADER SECTION */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-800/60">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-400/30 flex items-center justify-center">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-300" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-100 flex items-center gap-1.5">
-              Kustomisasi Warna (RGB)
-              <span className="text-[9px] font-normal px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">
-                Live
-              </span>
-            </h3>
-            <p className="text-[10px] text-slate-400 leading-none mt-0.5">
-              Atur nilai Red, Green, Blue atau gunakan color picker
-            </p>
-          </div>
+    <section className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Kustomisasi Warna
+          </h3>
+          <p className="text-[11px] text-zinc-500 mt-0.5">
+            Pilih bagian lalu terapkan warna
+          </p>
         </div>
-
-        {/* Reset All Colors Button */}
         <button
           type="button"
           onClick={handleResetAllTemplateColors}
-          title="Kembalikan semua warna template ini ke default asli"
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-amber-300 border border-amber-400/25 text-[11px] font-semibold transition active:scale-95 shrink-0"
+          title="Kembalikan semua warna template ke default"
+          className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#18181b] hover:bg-[#222226] text-zinc-300 border border-white/[0.08] text-[11px] font-medium transition-colors shrink-0"
         >
-          <RotateCcw className="w-3 h-3" />
-          <span>Reset Default</span>
+          <RotateCcw className="w-3 h-3 text-zinc-400" />
+          <span>Reset</span>
         </button>
       </div>
 
-      {/* TARGET COLOR SELECTOR PILLS */}
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Pilih Bagian Warna:
-        </label>
-        <div className="grid grid-cols-2 gap-1.5">
-          {targets.map((target) => {
-            const isSelected = target.key === activeTargetKey;
-            const targetRgb = currentColors[target.key] || currentDefaults[target.key] || { r: 223, g: 189, b: 112 };
-            const targetHex = rgbToHex(targetRgb.r, targetRgb.g, targetRgb.b);
+      {/* Target Color Selector */}
+      <div className="grid grid-cols-2 gap-1.5">
+        {targets.map((target) => {
+          const isSelected = target.key === activeTargetKey;
+          const targetRgb = currentColors[target.key] || currentDefaults[target.key] || { r: 223, g: 189, b: 112 };
+          const targetHex = rgbToHex(targetRgb.r, targetRgb.g, targetRgb.b);
 
-            return (
-              <button
-                key={target.key}
-                type="button"
-                onClick={() => setSelectedTargetKey(target.key)}
-                className={`flex items-center gap-2 p-2 rounded-xl text-left border transition text-xs ${
-                  isSelected
-                    ? 'bg-amber-500/15 border-amber-400/50 text-amber-200 shadow-sm ring-1 ring-amber-400/30'
-                    : 'bg-slate-950/60 border-slate-800/80 text-slate-300 hover:bg-slate-800/40 hover:text-white'
-                }`}
-              >
-                <div
-                  className="w-4 h-4 rounded-full border border-white/30 shadow-sm shrink-0"
-                  style={{
-                    backgroundColor: targetHex,
-                    boxShadow: `0 0 8px ${targetHex}88`
-                  }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-[11px] truncate leading-tight">
-                    {target.label}
-                  </div>
-                  <div className="text-[9px] text-slate-400 font-mono truncate">
-                    {targetHex.toUpperCase()}
-                  </div>
+          return (
+            <button
+              key={target.key}
+              type="button"
+              onClick={() => setSelectedTargetKey(target.key)}
+              className={`flex items-center gap-2 p-2 rounded-lg text-left border transition-colors ${
+                isSelected
+                  ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                  : 'bg-[#161619] border-white/[0.07] text-zinc-300 hover:bg-[#1c1c20]'
+              }`}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
+                style={{ backgroundColor: targetHex }}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-medium text-[11px] truncate leading-tight">
+                  {target.label}
                 </div>
-              </button>
-            );
-          })}
-        </div>
+                <div className="text-[10px] text-zinc-500 font-mono truncate mt-0.5">
+                  {targetHex.toUpperCase()}
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* ACTIVE COLOR PREVIEW & QUICK ACTIONS */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {/* Native Color Picker trigger */}
-          <div className="relative group cursor-pointer">
+      {/* Active Color Picker Row */}
+      <div className="bg-[#161619] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative group cursor-pointer shrink-0">
             <input
               type="color"
               value={currentHex}
               onChange={(e) => handleHexChange(e.target.value)}
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-              title="Klik untuk memilih warna langsung"
+              title="Pilih warna kustom"
             />
             <div
-              className="w-10 h-10 rounded-xl border-2 border-white/20 shadow-lg flex items-center justify-center transition-transform group-hover:scale-105"
-              style={{
-                backgroundColor: currentHex,
-                boxShadow: `0 0 16px ${currentHex}66`
-              }}
+              className="w-9 h-9 rounded-lg border border-white/20 flex items-center justify-center transition-transform group-hover:scale-105"
+              style={{ backgroundColor: currentHex }}
             >
-              <Pipette className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] opacity-80 group-hover:opacity-100" />
+              <Pipette className="w-3.5 h-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] opacity-85" />
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-xs text-white uppercase tracking-wider">
+              <span className="font-mono font-semibold text-xs text-zinc-100 uppercase">
                 {currentHex}
               </span>
-              <span className="text-[10px] text-amber-400/80 font-mono">
-                rgb({activeColorRgb.r}, {activeColorRgb.g}, {activeColorRgb.b})
+              <span className="text-[10px] text-zinc-500 font-mono truncate">
+                {activeColorRgb.r}, {activeColorRgb.g}, {activeColorRgb.b}
               </span>
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[11px] text-zinc-400 truncate mt-0.5">
               {targets.find((t) => t.key === activeTargetKey)?.desc}
             </div>
           </div>
         </div>
 
-        {/* Current vs Default badge */}
         {!isColorDefault ? (
           <button
             type="button"
             onClick={handleResetCurrentTarget}
-            className="text-[10px] font-semibold text-amber-300 hover:text-amber-200 underline shrink-0 flex items-center gap-1"
-            title={`Kembalikan ke warna default (${defaultHex})`}
+            className="text-[11px] font-medium text-zinc-400 hover:text-zinc-100 shrink-0 transition-colors"
+            title={`Kembalikan ke ${defaultHex}`}
           >
-            <RotateCcw className="w-2.5 h-2.5" />
-            Reset ({defaultHex})
+            Reset
           </button>
         ) : (
-          <span className="text-[10px] font-semibold text-emerald-400/90 flex items-center gap-1 shrink-0">
-            <Check className="w-3 h-3" /> Default
+          <span className="text-[11px] text-zinc-500 flex items-center gap-1 shrink-0">
+            <Check className="w-3 h-3" /> Bawaan
           </span>
         )}
       </div>
 
-      {/* RGB CHANNELS: SLIDERS & NUMERIC INPUTS */}
-      <div className="space-y-3 pt-1">
-        {/* RED (R) */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-red-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
-              Red (R)
-            </span>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min="0"
-                max="255"
-                value={activeColorRgb.r}
-                onChange={(e) => handleRgbChange('r', e.target.value)}
-                className="w-14 bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-0.5 text-center text-xs font-mono font-bold text-slate-100 focus:outline-none focus:border-red-500"
-              />
-            </div>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="255"
-            value={activeColorRgb.r}
-            onChange={(e) => handleRgbChange('r', e.target.value)}
-            style={{
-              background: `linear-gradient(to right, rgb(0, ${activeColorRgb.g}, ${activeColorRgb.b}), rgb(255, ${activeColorRgb.g}, ${activeColorRgb.b}))`
-            }}
-            className="w-full h-2.5 rounded-lg appearance-none cursor-pointer outline-none border border-slate-800"
-          />
-        </div>
-
-        {/* GREEN (G) */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-emerald-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              Green (G)
-            </span>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min="0"
-                max="255"
-                value={activeColorRgb.g}
-                onChange={(e) => handleRgbChange('g', e.target.value)}
-                className="w-14 bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-0.5 text-center text-xs font-mono font-bold text-slate-100 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="255"
-            value={activeColorRgb.g}
-            onChange={(e) => handleRgbChange('g', e.target.value)}
-            style={{
-              background: `linear-gradient(to right, rgb(${activeColorRgb.r}, 0, ${activeColorRgb.b}), rgb(${activeColorRgb.r}, 255, ${activeColorRgb.b}))`
-            }}
-            className="w-full h-2.5 rounded-lg appearance-none cursor-pointer outline-none border border-slate-800"
-          />
-        </div>
-
-        {/* BLUE (B) */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-sky-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
-              Blue (B)
-            </span>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min="0"
-                max="255"
-                value={activeColorRgb.b}
-                onChange={(e) => handleRgbChange('b', e.target.value)}
-                className="w-14 bg-slate-950 border border-slate-700/80 rounded-lg px-2 py-0.5 text-center text-xs font-mono font-bold text-slate-100 focus:outline-none focus:border-sky-500"
-              />
-            </div>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="255"
-            value={activeColorRgb.b}
-            onChange={(e) => handleRgbChange('b', e.target.value)}
-            style={{
-              background: `linear-gradient(to right, rgb(${activeColorRgb.r}, ${activeColorRgb.g}, 0), rgb(${activeColorRgb.r}, ${activeColorRgb.g}, 255))`
-            }}
-            className="w-full h-2.5 rounded-lg appearance-none cursor-pointer outline-none border border-slate-800"
-          />
-        </div>
-      </div>
-
-      {/* QUICK PRESET PALETTES */}
-      <div className="space-y-2 pt-2 border-t border-slate-800/60">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            Preset Warna Populer:
-          </span>
-          <span className="text-[9px] text-slate-500">1-Klik Terapkan</span>
-        </div>
+      {/* Quick Presets */}
+      <div className="space-y-2">
+        <span className="text-[11px] font-medium text-zinc-400 block">
+          Preset Cepat
+        </span>
 
         {activeTargetKey === 'background' ? (
           <div className="grid grid-cols-5 gap-1.5">
@@ -379,25 +235,21 @@ export default function TemplateColorControls({
                   key={preset.name}
                   type="button"
                   onClick={() => {
-                    const nextColors = {
-                      ...currentColors,
-                      background: { ...preset.rgb }
-                    };
-                    onChangeColors(nextColors);
-                    if (showToast) showToast(`Background diubah ke ${preset.name}`);
+                    onChangeColors({ ...currentColors, background: { ...preset.rgb } });
+                    if (showToast) showToast(`Latar diubah ke ${preset.name}`);
                   }}
                   title={`${preset.name} (${preset.hex})`}
-                  className={`p-1.5 rounded-lg border text-center transition flex flex-col items-center gap-1 ${
+                  className={`p-1.5 rounded-lg border text-center transition-colors flex flex-col items-center gap-1 ${
                     isMatch
-                      ? 'border-amber-400 bg-amber-500/20 ring-1 ring-amber-400/40'
-                      : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                      ? 'border-[#e5b85b]/60 bg-[#e5b85b]/10'
+                      : 'border-white/[0.07] bg-[#161619] hover:border-white/[0.15]'
                   }`}
                 >
-                  <div
-                    className="w-5 h-5 rounded-md border border-white/20"
+                  <span
+                    className="w-5 h-5 rounded-md border border-white/20 block"
                     style={{ backgroundColor: preset.hex }}
                   />
-                  <span className="text-[9px] font-semibold text-slate-300 truncate w-full text-center">
+                  <span className="text-[10px] text-zinc-400 truncate w-full">
                     {preset.name.split(' ')[0]}
                   </span>
                 </button>
@@ -416,28 +268,21 @@ export default function TemplateColorControls({
                   key={preset.name}
                   type="button"
                   onClick={() => {
-                    const nextColors = {
-                      ...currentColors,
-                      [activeTargetKey]: { ...preset.rgb }
-                    };
-                    onChangeColors(nextColors);
+                    onChangeColors({ ...currentColors, [activeTargetKey]: { ...preset.rgb } });
                     if (showToast) showToast(`Warna ${preset.name} diterapkan`);
                   }}
                   title={`${preset.name} (${preset.hex})`}
-                  className={`p-1 rounded-lg border text-center transition flex flex-col items-center gap-1 ${
+                  className={`p-1.5 rounded-lg border text-center transition-colors flex flex-col items-center gap-1 ${
                     isMatch
-                      ? 'border-amber-400 bg-amber-500/20 ring-1 ring-amber-400/40'
-                      : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                      ? 'border-[#e5b85b]/60 bg-[#e5b85b]/10'
+                      : 'border-white/[0.07] bg-[#161619] hover:border-white/[0.15]'
                   }`}
                 >
-                  <div
-                    className="w-5 h-5 rounded-full border border-white/20 shadow-sm"
-                    style={{
-                      backgroundColor: preset.hex,
-                      boxShadow: isMatch ? `0 0 8px ${preset.hex}` : 'none'
-                    }}
+                  <span
+                    className="w-5 h-5 rounded-full border border-white/20 block"
+                    style={{ backgroundColor: preset.hex }}
                   />
-                  <span className="text-[8px] font-semibold text-slate-300 truncate w-full text-center">
+                  <span className="text-[10px] text-zinc-400 truncate w-full">
                     {preset.label}
                   </span>
                 </button>
@@ -446,7 +291,73 @@ export default function TemplateColorControls({
           </div>
         )}
       </div>
-    </div>
+
+      {/* Collapsible Manual RGB */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowManualRgb((prev) => !prev)}
+          className="w-full flex items-center justify-between py-2 px-3 rounded-lg bg-[#161619] hover:bg-[#1c1c20] border border-white/[0.07] text-[11px] font-medium text-zinc-300 transition-colors"
+        >
+          <span>Slider RGB Manual</span>
+          {showManualRgb ? (
+            <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+          )}
+        </button>
+
+        {showManualRgb && (
+          <div className="space-y-3 pt-3 px-1 animate-fade-in">
+            {[
+              {
+                key: 'r',
+                label: 'Red (R)',
+                dot: 'bg-red-500',
+                grad: `linear-gradient(to right, rgb(0, ${activeColorRgb.g}, ${activeColorRgb.b}), rgb(255, ${activeColorRgb.g}, ${activeColorRgb.b}))`
+              },
+              {
+                key: 'g',
+                label: 'Green (G)',
+                dot: 'bg-emerald-500',
+                grad: `linear-gradient(to right, rgb(${activeColorRgb.r}, 0, ${activeColorRgb.b}), rgb(${activeColorRgb.r}, 255, ${activeColorRgb.b}))`
+              },
+              {
+                key: 'b',
+                label: 'Blue (B)',
+                dot: 'bg-sky-500',
+                grad: `linear-gradient(to right, rgb(${activeColorRgb.r}, ${activeColorRgb.g}, 0), rgb(${activeColorRgb.r}, ${activeColorRgb.g}, 255))`
+              }
+            ].map((ch) => (
+              <div key={ch.key} className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-zinc-300 flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${ch.dot}`} />
+                    {ch.label}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="255"
+                    value={activeColorRgb[ch.key]}
+                    onChange={(e) => handleRgbChange(ch.key, e.target.value)}
+                    className="w-14 bg-[#0b0b0d] border border-white/[0.1] rounded-md px-2 py-0.5 text-center text-xs font-mono text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
+                  />
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="255"
+                  value={activeColorRgb[ch.key]}
+                  onChange={(e) => handleRgbChange(ch.key, e.target.value)}
+                  style={{ background: ch.grad }}
+                  className="w-full h-2 rounded-full appearance-none cursor-pointer outline-none border border-white/[0.08]"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
-

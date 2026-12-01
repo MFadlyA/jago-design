@@ -1,5 +1,5 @@
 import React from 'react';
-import { Palette, Sparkles, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import TemplateColorControls from '../TemplateColorControls';
 import { TemplateThemeStyleSelector } from '../SidebarTemplatesControls';
 
@@ -51,7 +51,7 @@ export default function SidebarPresetsTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* 1. Kustomisasi Warna Template (RGB) */}
       <TemplateColorControls
         activeTemplate={activeTemplate}
@@ -61,7 +61,7 @@ export default function SidebarPresetsTab({
         showToast={showToast}
       />
 
-      {/* Specific Template Style Selector */}
+      {/* 2. Specific Template Style Selector (T3/T4/T5) */}
       <TemplateThemeStyleSelector
         activeTemplate={activeTemplate}
         t3Data={t3Data}
@@ -73,95 +73,92 @@ export default function SidebarPresetsTab({
         showToast={showToast}
       />
 
-      {/* Theme Palette Switcher */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Palet Warna Poster
+      {/* 3. Theme Palette Switcher */}
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Intensitas Emas Poster
         </h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
+            type="button"
             onClick={() => setPosterTheme('calm')}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               posterTheme === 'calm'
-                ? 'bg-amber-500/10 border-amber-400/40 text-amber-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-amber-400" />
-              Champagne Kalem
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1 leading-snug">
-              Warna elegan, nyaman di mata, tidak menyilaukan.
+            <div className="text-xs font-medium">Champagne Kalem</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+              Lembut dan tidak menyilaukan
             </p>
           </button>
 
           <button
+            type="button"
             onClick={() => setPosterTheme('classic')}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               posterTheme === 'classic'
-                ? 'bg-amber-500/10 border-amber-400/40 text-amber-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
-              Emas Klasik
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1 leading-snug">
-              Emas kontras tinggi gaya poster asli.
+            <div className="text-xs font-medium">Emas Klasik</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+              Kontras tinggi gaya asli
             </p>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Background Custom Upload */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Background Kustom (Opsional)
+      {/* 4. Background Custom Upload */}
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Latar Belakang Kustom
         </h3>
-        <p className="text-[11px] text-slate-400 leading-relaxed">
-          Unggah gambar latar belakang kustom jika Anda ingin mengganti tekstur bawaan:
+        <p className="text-[11px] text-zinc-500 leading-relaxed">
+          Ganti tekstur latar belakang bawaan dengan gambar pilihan Anda.
         </p>
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           <button
+            type="button"
             onClick={handleUploadBg}
-            className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+            className="flex-1 py-2 px-3 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-amber-300" />
-            Upload Background
+            <Upload className="w-3.5 h-3.5 text-zinc-400" />
+            Upload Gambar Latar
           </button>
           {hasCustomBg && (
             <button
+              type="button"
               onClick={handleClearBg}
-              className="px-3 py-2 rounded-xl bg-red-500/20 text-red-300 text-xs font-semibold hover:bg-red-500/30 transition"
+              className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-medium transition-colors"
             >
               Hapus
             </button>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Particle Toggle */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4">
-        <label className="flex items-center justify-between cursor-pointer">
+      {/* 5. Particle Toggle */}
+      <section className="pt-4 border-t border-white/[0.07]">
+        <label className="flex items-center justify-between gap-3 cursor-pointer">
           <div>
-            <span className="text-xs font-semibold text-slate-200 block">
-              Efek Atmosfer & Bara
+            <span className="text-xs font-medium text-zinc-200 block">
+              Efek Atmosfer &amp; Partikel
             </span>
-            <span className="text-[11px] text-slate-400">
-              Tampilkan partikel kabut dan kilauan lembut
+            <span className="text-[11px] text-zinc-500">
+              Kabut lembut dan titik cahaya pada kanvas
             </span>
           </div>
           <input
             type="checkbox"
             checked={showParticles}
             onChange={(e) => setShowParticles(e.target.checked)}
-            className="accent-amber-400 w-4 h-4 rounded"
+            className="accent-[#e5b85b] w-4 h-4 rounded cursor-pointer"
           />
         </label>
-      </div>
+      </section>
     </div>
   );
 }
-

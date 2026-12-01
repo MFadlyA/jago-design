@@ -1,18 +1,27 @@
 import React from 'react';
 import {
   Upload,
-  Sparkles,
   RotateCcw,
   Plus,
   Trash2,
-  Check,
-  Cpu,
-  Camera,
-  HelpCircle
+  Check
 } from 'lucide-react';
 
 import { GAME_SPECS_PRESETS, INITIAL_TEMPLATE_3 } from '../data/templatePresets';
 import AspectRatioSelector from './common/AspectRatioSelector';
+
+const INPUT_CLASS =
+  'w-full bg-[#0b0b0d] border border-white/[0.09] rounded-lg px-2.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 transition-colors';
+
+const SPEC_INPUT_FIELDS = [
+  { key: 'os', label: 'Sistem Operasi (OS)' },
+  { key: 'processor', label: 'Prosesor (CPU)' },
+  { key: 'memory', label: 'Memori (RAM)' },
+  { key: 'graphics', label: 'Kartu Grafis (GPU)' },
+  { key: 'directx', label: 'DirectX' },
+  { key: 'network', label: 'Jaringan' },
+  { key: 'storage', label: 'Penyimpanan' }
+];
 
 // ============================================================================
 // TEMPLATE 3 (Q & A) CONTROLS
@@ -25,24 +34,25 @@ export const Template3ImagesControls = ({
   triggerSlotUpload,
   showToast
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-5">
     <AspectRatioSelector
       currentRatio={t3Data.aspectRatio || '1:1'}
       onSelectRatio={(ratio) => setT3Data({ ...t3Data, aspectRatio: ratio })}
     />
 
-    {/* Logo Brand Upload & Adjustment */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
+    {/* Brand Logo */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Logo Brand (Q&A)
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Logo Brand
         </h3>
         {setSelectedSlot && (
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't3', type: 'logo' })}
-            className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline"
+            className="text-[11px] font-medium text-[#e5b85b] hover:underline"
           >
-            Atur Posisi & Zoom
+            Atur Posisi
           </button>
         )}
       </div>
@@ -52,128 +62,133 @@ export const Template3ImagesControls = ({
             if (setSelectedSlot) setSelectedSlot({ template: 't3', type: 'logo' });
             triggerSlotUpload({ template: 't3', type: 'logo' });
           }}
-          className={`w-16 h-16 rounded-xl border relative group cursor-pointer bg-slate-950 flex items-center justify-center overflow-hidden shrink-0 ${
+          className={`w-14 h-14 rounded-lg border relative group cursor-pointer bg-[#0b0b0d] flex items-center justify-center overflow-hidden shrink-0 ${
             selectedSlot?.template === 't3' && selectedSlot?.type === 'logo'
-              ? 'border-amber-400 ring-2 ring-amber-400/30'
-              : 'border-amber-500/40'
+              ? 'border-[#e5b85b]/70'
+              : 'border-white/[0.1]'
           }`}
         >
           {t3Data.logoCustom ? (
             <img src={t3Data.logoCustom} alt="Brand Logo" className="w-full h-full object-contain p-1" />
           ) : (
-            <span className="text-[9px] font-luxury font-bold text-amber-200 text-center px-1">
-              LOGO JAGO
+            <span className="text-[10px] font-semibold text-zinc-500 text-center px-1">
+              LOGO
             </span>
           )}
-          <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-            <Upload className="w-4 h-4 text-amber-300" />
+          <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+            <Upload className="w-4 h-4 text-zinc-100" />
           </div>
         </div>
 
-        <div className="flex-1 space-y-2">
+        <div className="flex-1 space-y-1.5">
           <button
+            type="button"
             onClick={() => {
               if (setSelectedSlot) setSelectedSlot({ template: 't3', type: 'logo' });
               triggerSlotUpload({ template: 't3', type: 'logo' });
             }}
-            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-200 via-amber-300 to-amber-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:brightness-105 transition"
+            className="w-full py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Upload Logo Brand</span>
+            <span>Upload Logo</span>
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {setSelectedSlot && (
               <button
+                type="button"
                 onClick={() => setSelectedSlot({ template: 't3', type: 'logo' })}
-                className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-medium rounded-lg transition text-center"
+                className="flex-1 py-1.5 px-2 bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-300 text-[11px] font-medium rounded-lg transition-colors text-center"
               >
                 Atur Posisi
               </button>
             )}
             {t3Data.logoCustom && (
               <button
+                type="button"
                 onClick={() =>
                   setT3Data({ ...t3Data, logoCustom: null, logoZoom: 1, logoX: 0, logoY: 0 })
                 }
-                className="py-1.5 px-2 text-slate-400 hover:text-red-400 text-[11px] transition"
+                className="py-1.5 px-2 text-zinc-500 hover:text-red-400 text-[11px] transition-colors"
               >
-                Reset Logo
+                Reset
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    {/* Background Kustom (Q&A) */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
+    {/* Custom Background */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Background Kustom (Q&A)
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Latar Belakang Kustom
         </h3>
         {t3Data.customBgOverlay && setSelectedSlot && (
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't3', type: 'bgOverlay' })}
-            className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline"
+            className="text-[11px] font-medium text-[#e5b85b] hover:underline"
           >
-            Atur Posisi & Zoom
+            Atur Posisi
           </button>
         )}
       </div>
-      <p className="text-[11px] text-slate-400">
-        Unggah foto latar belakang kustom untuk nuansa artboard yang lebih variatif:
-      </p>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't3', type: 'bgOverlay' });
             triggerSlotUpload({ template: 't3', type: 'bgOverlay' });
           }}
-          className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+          className="flex-1 py-2 px-3 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-amber-300" />
-          <span>{t3Data.customBgOverlay ? 'Ganti Background' : 'Upload Background'}</span>
+          <Upload className="w-3.5 h-3.5 text-zinc-400" />
+          <span>{t3Data.customBgOverlay ? 'Ganti Latar' : 'Upload Latar'}</span>
         </button>
         {t3Data.customBgOverlay && (
           <>
             {setSelectedSlot && (
               <button
+                type="button"
                 onClick={() => setSelectedSlot({ template: 't3', type: 'bgOverlay' })}
-                className="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+                className="py-2 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
               >
                 Atur
               </button>
             )}
             <button
+              type="button"
               onClick={() => {
                 setT3Data({ ...t3Data, customBgOverlay: null, bgZoom: 1, bgX: 0, bgY: 0 });
-                showToast('Background kustom dihapus');
+                showToast('Latar kustom dihapus');
               }}
-              className="px-3 py-2 rounded-xl bg-red-500/20 text-red-300 text-xs font-semibold hover:bg-red-500/30 transition"
+              className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-medium transition-colors"
             >
               Hapus
             </button>
           </>
         )}
       </div>
-    </div>
+    </section>
 
-    {/* Reset Default QA Button */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-        Reset Pertanyaan
+    {/* Reset Q&A */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        Reset Konten
       </h3>
       <button
+        type="button"
         onClick={() => {
           setT3Data({ ...t3Data, qas: INITIAL_TEMPLATE_3.qas });
-          showToast('Daftar pertanyaan dikembalikan ke referensi awal');
+          showToast('Daftar pertanyaan dikembalikan ke awal');
         }}
-        className="w-full py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-semibold flex items-center justify-center gap-2 transition"
+        className="w-full py-2 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
       >
-        <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
-        <span>Reset ke 6 Pertanyaan Default</span>
+        <RotateCcw className="w-3.5 h-3.5 text-zinc-400" />
+        <span>Kembalikan 6 Pertanyaan Bawaan</span>
       </button>
-    </div>
+    </section>
   </div>
 );
 
@@ -191,7 +206,7 @@ export const Template3TextsControls = ({ t3Data, setT3Data, showToast }) => {
         }
       ]
     });
-    showToast('Pertanyaan baru ditambahkan!');
+    showToast('Pertanyaan baru ditambahkan');
   };
 
   const removeQA = (idx) => {
@@ -204,67 +219,67 @@ export const Template3TextsControls = ({ t3Data, setT3Data, showToast }) => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header Texts */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Judul & Header Q&A
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Judul &amp; Header
         </h3>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Judul Utama</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Judul Utama</label>
           <input
             type="text"
             value={t3Data.mainTitle}
             onChange={(e) => setT3Data({ ...t3Data, mainTitle: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-200 focus:outline-none focus:border-amber-400/50"
+            className={`${INPUT_CLASS} font-semibold`}
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Sub-Judul</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Subjudul</label>
           <input
             type="text"
             value={t3Data.subTitle}
             onChange={(e) => setT3Data({ ...t3Data, subTitle: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400/50"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Badge Footer Bawah</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Teks Footer</label>
           <input
             type="text"
             value={t3Data.footerBadge}
             onChange={(e) => setT3Data({ ...t3Data, footerBadge: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400/50"
+            className={INPUT_CLASS}
           />
         </div>
-      </div>
+      </section>
 
-      {/* List of Q&As */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
+      <section className="pt-4 border-t border-white/[0.07] space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             Daftar Pertanyaan ({t3Data.qas.length})
           </h3>
           <button
+            type="button"
             onClick={addQA}
-            className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1"
+            className="text-[11px] font-medium text-[#e5b85b] hover:underline flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" /> Tambah
           </button>
         </div>
 
-        <div className="space-y-3 max-h-[480px] overflow-y-auto pr-1">
+        <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
           {t3Data.qas.map((qa, idx) => (
             <div
               key={qa.id || idx}
-              className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3 space-y-2 relative group"
+              className="bg-[#161619] border border-white/[0.07] rounded-lg p-2.5 space-y-2"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-300">#{idx + 1} Pertanyaan</span>
+                <span className="text-[11px] font-medium text-zinc-400">Pertanyaan #{idx + 1}</span>
                 <button
+                  type="button"
                   onClick={() => removeQA(idx)}
-                  className="text-slate-500 hover:text-red-400 transition p-1"
-                  title="Hapus Pertanyaan"
+                  className="text-zinc-500 hover:text-red-400 transition-colors p-0.5"
+                  title="Hapus pertanyaan"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -278,7 +293,7 @@ export const Template3TextsControls = ({ t3Data, setT3Data, showToast }) => {
                   updated[idx] = { ...qa, question: e.target.value };
                   setT3Data({ ...t3Data, qas: updated });
                 }}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-100 focus:outline-none focus:border-amber-400/50"
+                className={`${INPUT_CLASS} font-medium`}
                 placeholder="Tulis pertanyaan..."
               />
 
@@ -290,13 +305,13 @@ export const Template3TextsControls = ({ t3Data, setT3Data, showToast }) => {
                   updated[idx] = { ...qa, answer: e.target.value };
                   setT3Data({ ...t3Data, qas: updated });
                 }}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-400/50 resize-none leading-relaxed"
+                className={`${INPUT_CLASS} resize-none leading-relaxed`}
                 placeholder="Tulis jawaban..."
               />
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 };
@@ -312,79 +327,83 @@ export const Template4ImagesControls = ({
   triggerSlotUpload,
   showToast
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-5">
     <AspectRatioSelector
       currentRatio={t4Data.aspectRatio || '1:1'}
       onSelectRatio={(ratio) => setT4Data({ ...t4Data, aspectRatio: ratio })}
     />
 
-    {/* 1-Click Game Presets */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-        Preset Spesifikasi Game Populer
+    {/* Game Spec Presets */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        Preset Spesifikasi Game
       </h3>
-      <p className="text-[11px] text-slate-400 leading-snug">
-        Pilih game untuk otomatis mengisi spesifikasi minimum & rekomendasi:
-      </p>
-      <div className="grid grid-cols-1 gap-2">
-        {GAME_SPECS_PRESETS.map((p, idx) => (
-          <button
-            key={idx}
-            onClick={() => {
-              setT4Data({
-                ...t4Data,
-                gameTitle: p.title,
-                minimum: { ...p.minimum },
-                recommended: { ...p.recommended }
-              });
-              showToast(`Spesifikasi ${p.name} diterapkan!`);
-            }}
-            className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition ${
-              t4Data.gameTitle === p.title
-                ? 'bg-amber-500/10 border-amber-400/50 text-amber-200'
-                : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:border-slate-700'
-            }`}
-          >
-            <span className="font-semibold text-xs">{p.name}</span>
-            {t4Data.gameTitle === p.title && <Check className="w-3.5 h-3.5 text-amber-400" />}
-          </button>
-        ))}
+      <div className="grid grid-cols-1 gap-1.5">
+        {GAME_SPECS_PRESETS.map((p, idx) => {
+          const isMatch = t4Data.gameTitle === p.title;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setT4Data({
+                  ...t4Data,
+                  gameTitle: p.title,
+                  minimum: { ...p.minimum },
+                  recommended: { ...p.recommended }
+                });
+                showToast(`Spesifikasi ${p.name} diterapkan`);
+              }}
+              className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between transition-colors ${
+                isMatch
+                  ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                  : 'bg-[#161619] border-white/[0.07] text-zinc-300 hover:bg-[#1c1c20]'
+              }`}
+            >
+              <span className="font-medium text-xs">{p.name}</span>
+              {isMatch && <Check className="w-3.5 h-3.5 text-[#e5b85b]" />}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </section>
 
-    {/* Brand Logo Upload & Adjustment */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
+    {/* Brand Logo */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Logo Brand Poster
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Logo Brand
         </h3>
         {setSelectedSlot && (
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't4', type: 'logo' })}
-            className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline"
+            className="text-[11px] font-medium text-[#e5b85b] hover:underline"
           >
-            Atur Posisi & Zoom
+            Atur Posisi
           </button>
         )}
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't4', type: 'logo' });
             triggerSlotUpload({ template: 't4', type: 'logo' });
           }}
-          className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 transition"
+          className="flex-1 py-2 px-3 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-amber-300" />
-          <span>Ganti Logo Brand</span>
+          <Upload className="w-3.5 h-3.5 text-zinc-400" />
+          <span>Ganti Logo</span>
         </button>
         {setSelectedSlot && (
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't4', type: 'logo' })}
-            className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition ${
+            className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
               selectedSlot?.template === 't4' && selectedSlot?.type === 'logo'
-                ? 'bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-400/40'
-                : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                ? 'bg-[#e5b85b]/12 border-[#e5b85b]/50 text-[#f2d089]'
+                : 'bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border-white/[0.08]'
             }`}
           >
             Atur
@@ -393,68 +412,70 @@ export const Template4ImagesControls = ({
       </div>
       {t4Data.logoCustom && (
         <button
+          type="button"
           onClick={() =>
             setT4Data({ ...t4Data, logoCustom: null, logoZoom: 1, logoX: 0, logoY: 0 })
           }
-          className="w-full text-[11px] text-slate-400 hover:text-red-400 text-center transition"
+          className="w-full text-[11px] text-zinc-500 hover:text-red-400 text-center transition-colors"
         >
-          Kembalikan ke Logo Default
+          Kembalikan Logo Bawaan
         </button>
       )}
-    </div>
+    </section>
 
-    {/* Background Kustom (Spesifikasi) */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
+    {/* Custom Background */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Background Kustom (Specs)
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Latar Belakang Kustom
         </h3>
         {t4Data.customBgOverlay && setSelectedSlot && (
           <button
+            type="button"
             onClick={() => setSelectedSlot({ template: 't4', type: 'bgOverlay' })}
-            className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline"
+            className="text-[11px] font-medium text-[#e5b85b] hover:underline"
           >
-            Atur Posisi & Zoom
+            Atur Posisi
           </button>
         )}
       </div>
-      <p className="text-[11px] text-slate-400">
-        Pasang artwork background PC Game kesukaan Anda:
-      </p>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't4', type: 'bgOverlay' });
             triggerSlotUpload({ template: 't4', type: 'bgOverlay' });
           }}
-          className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+          className="flex-1 py-2 px-3 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-amber-300" />
-          <span>{t4Data.customBgOverlay ? 'Ganti Background' : 'Upload Background'}</span>
+          <Upload className="w-3.5 h-3.5 text-zinc-400" />
+          <span>{t4Data.customBgOverlay ? 'Ganti Latar' : 'Upload Latar'}</span>
         </button>
         {t4Data.customBgOverlay && (
           <>
             {setSelectedSlot && (
               <button
+                type="button"
                 onClick={() => setSelectedSlot({ template: 't4', type: 'bgOverlay' })}
-                className="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+                className="py-2 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
               >
                 Atur
               </button>
             )}
             <button
+              type="button"
               onClick={() => {
                 setT4Data({ ...t4Data, customBgOverlay: null, bgZoom: 1, bgX: 0, bgY: 0 });
-                showToast('Background kustom dihapus');
+                showToast('Latar kustom dihapus');
               }}
-              className="px-3 py-2 rounded-xl bg-red-500/20 text-red-300 text-xs font-semibold hover:bg-red-500/30 transition"
+              className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-medium transition-colors"
             >
               Hapus
             </button>
           </>
         )}
       </div>
-    </div>
+    </section>
   </div>
 );
 
@@ -470,173 +491,52 @@ export const Template4TextsControls = ({ t4Data, setT4Data }) => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Game Title & Footer Note */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Judul Game
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Judul &amp; Catatan
         </h3>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Nama Judul Game</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Nama Game</label>
           <input
             type="text"
             value={t4Data.gameTitle}
             onChange={(e) => setT4Data({ ...t4Data, gameTitle: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400/50"
+            className={`${INPUT_CLASS} font-semibold`}
           />
         </div>
         <div>
-          <label className="text-[11px] text-slate-400 block mb-1">Catatan Bawah (Footer Note)</label>
+          <label className="text-[11px] text-zinc-400 block mb-1">Catatan Bawah</label>
           <input
             type="text"
             value={t4Data.footerNote}
             onChange={(e) => setT4Data({ ...t4Data, footerNote: e.target.value })}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-400/50"
+            className={INPUT_CLASS}
           />
         </div>
-      </div>
+      </section>
 
-      {/* Minimum Requirements */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-          <Cpu className="w-3.5 h-3.5" />
-          Minimum Requirements
-        </h3>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">OS</label>
-          <input
-            type="text"
-            value={t4Data.minimum.os}
-            onChange={(e) => updateSpec('minimum', 'os', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Prosesor</label>
-          <input
-            type="text"
-            value={t4Data.minimum.processor}
-            onChange={(e) => updateSpec('minimum', 'processor', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Memori</label>
-          <input
-            type="text"
-            value={t4Data.minimum.memory}
-            onChange={(e) => updateSpec('minimum', 'memory', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Grafis</label>
-          <input
-            type="text"
-            value={t4Data.minimum.graphics}
-            onChange={(e) => updateSpec('minimum', 'graphics', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">DirectX</label>
-          <input
-            type="text"
-            value={t4Data.minimum.directx}
-            onChange={(e) => updateSpec('minimum', 'directx', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Jaringan</label>
-          <input
-            type="text"
-            value={t4Data.minimum.network}
-            onChange={(e) => updateSpec('minimum', 'network', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Penyimpanan</label>
-          <input
-            type="text"
-            value={t4Data.minimum.storage}
-            onChange={(e) => updateSpec('minimum', 'storage', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-      </div>
-
-      {/* Recommended Requirements */}
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          Recommended Requirements
-        </h3>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">OS</label>
-          <input
-            type="text"
-            value={t4Data.recommended.os}
-            onChange={(e) => updateSpec('recommended', 'os', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Prosesor</label>
-          <input
-            type="text"
-            value={t4Data.recommended.processor}
-            onChange={(e) => updateSpec('recommended', 'processor', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Memori</label>
-          <input
-            type="text"
-            value={t4Data.recommended.memory}
-            onChange={(e) => updateSpec('recommended', 'memory', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Grafis</label>
-          <input
-            type="text"
-            value={t4Data.recommended.graphics}
-            onChange={(e) => updateSpec('recommended', 'graphics', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">DirectX</label>
-          <input
-            type="text"
-            value={t4Data.recommended.directx}
-            onChange={(e) => updateSpec('recommended', 'directx', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Jaringan</label>
-          <input
-            type="text"
-            value={t4Data.recommended.network}
-            onChange={(e) => updateSpec('recommended', 'network', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-400 block mb-0.5">Penyimpanan</label>
-          <input
-            type="text"
-            value={t4Data.recommended.storage}
-            onChange={(e) => updateSpec('recommended', 'storage', e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-          />
-        </div>
-      </div>
+      {[
+        { type: 'minimum', title: 'Minimum Requirements' },
+        { type: 'recommended', title: 'Recommended Requirements' }
+      ].map((group) => (
+        <section key={group.type} className="pt-4 border-t border-white/[0.07] space-y-2.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            {group.title}
+          </h3>
+          {SPEC_INPUT_FIELDS.map((field) => (
+            <div key={field.key}>
+              <label className="text-[11px] text-zinc-500 block mb-1">{field.label}</label>
+              <input
+                type="text"
+                value={t4Data[group.type][field.key]}
+                onChange={(e) => updateSpec(group.type, field.key, e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
   );
 };
@@ -652,77 +552,86 @@ export const Template5ImagesControls = ({
   triggerSlotUpload,
   showToast
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-5">
     <AspectRatioSelector
       currentRatio={t5Data.aspectRatio || '1:1'}
       onSelectRatio={(ratio) => setT5Data({ ...t5Data, aspectRatio: ratio })}
     />
 
     {/* 4 Screenshot Slots */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-        4 Slot Screenshot (2x2 Grid)
+    <section className="pt-4 border-t border-white/[0.07] space-y-3">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        4 Slot Screenshot
       </h3>
       <div className="grid grid-cols-2 gap-2.5">
-        {t5Data.screenshots.map((s, idx) => (
-          <div key={s.id || idx} className="space-y-1">
-            <div
-              onClick={() => {
-                setSelectedSlot({ template: 't5', type: 'screenshot', index: idx });
-                triggerSlotUpload({ template: 't5', type: 'screenshot', index: idx });
-              }}
-              className={`aspect-[4/3] rounded-xl overflow-hidden border relative group cursor-pointer bg-slate-950 flex items-center justify-center transition ${
-                selectedSlot?.template === 't5' && selectedSlot?.index === idx
-                  ? 'border-amber-400 ring-2 ring-amber-400/30'
-                  : 'border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              {s.image ? (
-                <img src={s.image} alt={s.title} className="w-full h-full object-contain p-0.5" />
-              ) : (
-                <span className="text-[10px] text-slate-500 font-bold">SLOT #{idx + 1}</span>
-              )}
-              <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition">
-                <Upload className="w-4 h-4 text-amber-300" />
+        {t5Data.screenshots.map((s, idx) => {
+          const isActive = selectedSlot?.template === 't5' && selectedSlot?.index === idx;
+          return (
+            <div key={s.id || idx} className="space-y-1">
+              <div
+                onClick={() => {
+                  setSelectedSlot({ template: 't5', type: 'screenshot', index: idx });
+                  triggerSlotUpload({ template: 't5', type: 'screenshot', index: idx });
+                }}
+                className={`aspect-[4/3] rounded-lg overflow-hidden border relative group cursor-pointer bg-[#0b0b0d] flex items-center justify-center transition-colors ${
+                  isActive
+                    ? 'border-[#e5b85b]/70'
+                    : 'border-white/[0.08] hover:border-white/[0.2]'
+                }`}
+              >
+                {s.image ? (
+                  <img src={s.image} alt={s.title} className="w-full h-full object-contain p-0.5" />
+                ) : (
+                  <span className="text-[11px] text-zinc-600 font-medium">#{idx + 1}</span>
+                )}
+                <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                  <Upload className="w-4 h-4 text-zinc-100" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between px-0.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedSlot({ template: 't5', type: 'screenshot', index: idx })
+                  }
+                  className={`text-[11px] font-medium transition-colors ${
+                    isActive ? 'text-[#e5b85b]' : 'text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  Atur #{idx + 1}
+                </button>
+                {s.image && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = [...t5Data.screenshots];
+                      updated[idx] = { ...s, image: null };
+                      setT5Data({ ...t5Data, screenshots: updated });
+                    }}
+                    className="text-zinc-600 hover:text-red-400 transition-colors"
+                    title="Hapus foto"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
-
-            <div className="flex items-center justify-between px-1">
-              <button
-                onClick={() =>
-                  setSelectedSlot({ template: 't5', type: 'screenshot', index: idx })
-                }
-                className="text-[10px] text-slate-400 hover:text-amber-300"
-              >
-                Atur #{idx + 1}
-              </button>
-              {s.image && (
-                <button
-                  onClick={() => {
-                    const updated = [...t5Data.screenshots];
-                    updated[idx] = { ...s, image: null };
-                    setT5Data({ ...t5Data, screenshots: updated });
-                  }}
-                  className="text-slate-500 hover:text-red-400 transition"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-    </div>
+    </section>
 
-    {/* 1-Click Game Screenshot Presets */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+    {/* Game Screenshot Presets */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
         Preset Galeri Game
       </h3>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-1.5">
         {GAME_SPECS_PRESETS.map((p, idx) => (
           <button
             key={idx}
+            type="button"
             onClick={() => {
               setT5Data({
                 ...t5Data,
@@ -736,120 +645,121 @@ export const Template5ImagesControls = ({
                   y: 0
                 }))
               });
-              showToast(`Galeri ${p.name} diterapkan!`);
+              showToast(`Galeri ${p.name} diterapkan`);
             }}
-            className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-400/50 text-left transition group"
+            className="px-2.5 py-2 rounded-lg bg-[#161619] hover:bg-[#1e1e22] border border-white/[0.07] hover:border-white/[0.15] text-left transition-colors"
           >
-            <span className="text-[11px] font-semibold text-slate-300 group-hover:text-amber-200 block truncate">
+            <span className="text-xs font-medium text-zinc-300 block truncate">
               {p.name}
             </span>
           </button>
         ))}
       </div>
-    </div>
+    </section>
 
-    {/* Brand Logo & Background for Template 5 */}
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Logo Brand & Background Galeri
-        </h3>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
+    {/* Logo & Background */}
+    <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        Logo &amp; Latar Belakang
+      </h3>
+      <div className="grid grid-cols-2 gap-1.5">
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't5', type: 'logo' });
             triggerSlotUpload({ template: 't5', type: 'logo' });
           }}
-          className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+          className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-amber-300" />
+          <Upload className="w-3.5 h-3.5 text-zinc-400" />
           <span>Upload Logo</span>
         </button>
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't5', type: 'logo' });
           }}
-          className="py-2 px-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+          className="py-2 px-2.5 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
         >
           Atur Logo
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+      <div className="grid grid-cols-2 gap-1.5">
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't5', type: 'bgOverlay' });
             triggerSlotUpload({ template: 't5', type: 'bgOverlay' });
           }}
-          className="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+          className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Upload className="w-3.5 h-3.5 text-amber-300" />
-          <span>{t5Data.customBgOverlay ? 'Ganti BG' : 'Upload BG'}</span>
+          <Upload className="w-3.5 h-3.5 text-zinc-400" />
+          <span>{t5Data.customBgOverlay ? 'Ganti Latar' : 'Upload Latar'}</span>
         </button>
         <button
+          type="button"
           onClick={() => {
             if (setSelectedSlot) setSelectedSlot({ template: 't5', type: 'bgOverlay' });
           }}
-          className="py-2 px-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition"
+          className="py-2 px-2.5 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-300 border border-white/[0.08] text-xs font-medium transition-colors"
         >
-          Atur BG
+          Atur Latar
         </button>
       </div>
       {t5Data.customBgOverlay && (
         <button
+          type="button"
           onClick={() => {
             setT5Data({ ...t5Data, customBgOverlay: null, bgZoom: 1, bgX: 0, bgY: 0 });
-            showToast('Background kustom dihapus');
+            showToast('Latar kustom dihapus');
           }}
-          className="w-full text-[11px] text-red-400 hover:underline text-center"
+          className="w-full text-[11px] text-red-400 hover:text-red-300 text-center pt-1"
         >
-          Hapus Background Kustom
+          Hapus Latar Kustom
         </button>
       )}
-    </div>
+    </section>
   </div>
 );
 
 export const Template5TextsControls = ({ t5Data, setT5Data }) => (
-  <div className="space-y-4">
-    <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-        Judul & Header Galeri
-      </h3>
-      <div>
-        <label className="text-[11px] text-slate-400 block mb-1">Judul Utama</label>
-        <input
-          type="text"
-          value={t5Data.mainTitle}
-          onChange={(e) => setT5Data({ ...t5Data, mainTitle: e.target.value })}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-200 focus:outline-none focus:border-amber-400/50"
-        />
-      </div>
-      <div>
-        <label className="text-[11px] text-slate-400 block mb-1">Nama Judul Game</label>
-        <input
-          type="text"
-          value={t5Data.gameTitle}
-          onChange={(e) => setT5Data({ ...t5Data, gameTitle: e.target.value })}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400/50"
-        />
-      </div>
-      <div>
-        <label className="text-[11px] text-slate-400 block mb-1">Badge Footer</label>
-        <input
-          type="text"
-          value={t5Data.footerBadge}
-          onChange={(e) => setT5Data({ ...t5Data, footerBadge: e.target.value })}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400/50"
-        />
-      </div>
+  <section className="space-y-3">
+    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+      Judul &amp; Header Galeri
+    </h3>
+    <div>
+      <label className="text-[11px] text-zinc-400 block mb-1">Judul Utama</label>
+      <input
+        type="text"
+        value={t5Data.mainTitle}
+        onChange={(e) => setT5Data({ ...t5Data, mainTitle: e.target.value })}
+        className={`${INPUT_CLASS} font-semibold`}
+      />
     </div>
-  </div>
+    <div>
+      <label className="text-[11px] text-zinc-400 block mb-1">Nama Game</label>
+      <input
+        type="text"
+        value={t5Data.gameTitle}
+        onChange={(e) => setT5Data({ ...t5Data, gameTitle: e.target.value })}
+        className={INPUT_CLASS}
+      />
+    </div>
+    <div>
+      <label className="text-[11px] text-zinc-400 block mb-1">Teks Footer</label>
+      <input
+        type="text"
+        value={t5Data.footerBadge}
+        onChange={(e) => setT5Data({ ...t5Data, footerBadge: e.target.value })}
+        className={INPUT_CLASS}
+      />
+    </div>
+  </section>
 );
 
 // ============================================================================
-// TEMPLATE THEME STYLE SWITCHERS (TAB 3: GAYA & EFEK)
+// TEMPLATE THEME STYLE SWITCHERS (TAB 3: WARNA)
 // ============================================================================
 export const TemplateThemeStyleSelector = ({
   activeTemplate,
@@ -863,107 +773,99 @@ export const TemplateThemeStyleSelector = ({
 }) => {
   if (activeTemplate === 'template3') {
     return (
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Gaya Tampilan Q & A
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Gaya Tampilan Q &amp; A
         </h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
+            type="button"
             onClick={() => {
               setT3Data({ ...t3Data, themeStyle: 'luxury' });
-              showToast('Tema Jago Luxury Gold diterapkan');
+              showToast('Tema Jago Luxury diterapkan');
             }}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               t3Data.themeStyle === 'luxury'
-                ? 'bg-amber-500/10 border-amber-400/50 text-amber-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              Jago Luxury
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">Emas & Slate elegan khas Jago Games</p>
+            <div className="text-xs font-medium">Jago Luxury</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Emas dan latar gelap</p>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setT3Data({ ...t3Data, themeStyle: 'darkPolygon' });
-              showToast('Tema Dark Polygon Mesh diterapkan');
+              showToast('Tema Polygon Mesh diterapkan');
             }}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               t3Data.themeStyle === 'darkPolygon'
-                ? 'bg-sky-500/10 border-sky-400/50 text-sky-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-sky-400" />
-              Polygon Mesh
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">Jaring kawat poligon seperti referensi</p>
+            <div className="text-xs font-medium">Polygon Mesh</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Jaring kawat geometris</p>
           </button>
         </div>
-      </div>
+      </section>
     );
   }
 
   if (activeTemplate === 'template4') {
     return (
-      <div className="space-y-4">
-        <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+      <div className="space-y-5">
+        <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             Gaya Tampilan Spesifikasi
           </h3>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
+              type="button"
               onClick={() => {
                 setT4Data({ ...t4Data, themeStyle: 'luxury' });
-                showToast('Tema Jago Luxury Gold diterapkan');
+                showToast('Tema Jago Luxury diterapkan');
               }}
-              className={`p-3 rounded-xl border text-left transition ${
+              className={`p-2.5 rounded-lg border text-left transition-colors ${
                 t4Data.themeStyle === 'luxury'
-                  ? 'bg-amber-500/10 border-amber-400/50 text-amber-200'
-                  : 'bg-slate-950 border-slate-800 text-slate-400'
+                  ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                  : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <div className="text-xs font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                Jago Luxury
-              </div>
-              <p className="text-[10px] text-slate-400 mt-1">Gaya obsidian emas khas Jago Games</p>
+              <div className="text-xs font-medium">Jago Luxury</div>
+              <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Obsidian emas</p>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setT4Data({ ...t4Data, themeStyle: 'retroStripes' });
-                showToast('Tema Retro Arcade Stripes diterapkan');
+                showToast('Tema Retro Stripes diterapkan');
               }}
-              className={`p-3 rounded-xl border text-left transition ${
+              className={`p-2.5 rounded-lg border text-left transition-colors ${
                 t4Data.themeStyle === 'retroStripes'
-                  ? 'bg-pink-500/10 border-pink-400/50 text-pink-200'
-                  : 'bg-slate-950 border-slate-800 text-slate-400'
+                  ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                  : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <div className="text-xs font-bold flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-pink-400" />
-                Retro Stripes
-              </div>
-              <p className="text-[10px] text-slate-400 mt-1">Garis diagonal warna-warni referensi</p>
+              <div className="text-xs font-medium">Retro Stripes</div>
+              <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Garis diagonal arcade</p>
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Hardware Badges Toggles */}
-        <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Tampilkan Logo Hardware
+        <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Logo Hardware
           </h3>
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-1.5 text-xs">
             {['nvidia', 'ryzen', 'intel', 'rog'].map((brand) => (
               <label
                 key={brand}
-                className="flex items-center gap-2 bg-slate-950 p-2 rounded-lg border border-slate-800 cursor-pointer"
+                className="flex items-center gap-2 bg-[#161619] px-2.5 py-2 rounded-lg border border-white/[0.07] cursor-pointer hover:border-white/[0.14] transition-colors"
               >
                 <input
                   type="checkbox"
@@ -977,61 +879,57 @@ export const TemplateThemeStyleSelector = ({
                       }
                     })
                   }
-                  className="accent-amber-400"
+                  className="accent-[#e5b85b]"
                 />
-                <span className="font-bold uppercase text-slate-300">{brand}</span>
+                <span className="font-medium uppercase text-zinc-300">{brand}</span>
               </label>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     );
   }
 
   if (activeTemplate === 'template5') {
     return (
-      <div className="bg-slate-900/50 border border-slate-800/70 rounded-2xl p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Gaya Tampilan Galeri Screenshot
+      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Gaya Tampilan Galeri
         </h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
+            type="button"
             onClick={() => {
               setT5Data({ ...t5Data, themeStyle: 'luxury' });
-              showToast('Tema Jago Luxury Gold diterapkan');
+              showToast('Tema Jago Luxury diterapkan');
             }}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               t5Data.themeStyle === 'luxury'
-                ? 'bg-amber-500/10 border-amber-400/50 text-amber-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              Jago Luxury
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">Bingkai emas obsidian mewah</p>
+            <div className="text-xs font-medium">Jago Luxury</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Bingkai emas obsidian</p>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setT5Data({ ...t5Data, themeStyle: 'retroStripes' });
-              showToast('Tema Retro Arcade Stripes diterapkan');
+              showToast('Tema Retro Stripes diterapkan');
             }}
-            className={`p-3 rounded-xl border text-left transition ${
+            className={`p-2.5 rounded-lg border text-left transition-colors ${
               t5Data.themeStyle === 'retroStripes'
-                ? 'bg-pink-500/10 border-pink-400/50 text-pink-200'
-                : 'bg-slate-950 border-slate-800 text-slate-400'
+                ? 'bg-[#e5b85b]/10 border-[#e5b85b]/45 text-zinc-100'
+                : 'bg-[#161619] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Camera className="w-3.5 h-3.5 text-pink-400" />
-              Retro Stripes
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1">Garis warna-warni & kamera pixel</p>
+            <div className="text-xs font-medium">Retro Stripes</div>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">Garis arcade &amp; kamera pixel</p>
           </button>
         </div>
-      </div>
+      </section>
     );
   }
 
