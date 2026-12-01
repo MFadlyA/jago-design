@@ -35,10 +35,18 @@ function buildPromoScript(gameTitle, gameSubtitle) {
   return `Game PC resmi original, ready stock! ${fullTitle}! Seratus persen original Steam, bebas antrian, full DLC, dan garansi seumur hidup. Proses cepat tanpa ribet hanya di Jago Games!`;
 }
 
+const INITIAL_STUDIO_PROPS = {
+  ...DEFAULT_VIDEO_PROPS,
+  gameTitle: '',
+  gameSubtitle: '',
+};
+
 export default function VideoStudioWorkspace({ t2Data, showToast }) {
-  const [videoProps, setVideoProps] = useState({ ...DEFAULT_VIDEO_PROPS });
+  const [videoProps, setVideoProps] = useState({ ...INITIAL_STUDIO_PROPS });
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
   const [uploadedPosterRaw, setUploadedPosterRaw] = useState(null);
+  const [hasPosterReady, setHasPosterReady] = useState(false);
+  const [hasVoiceReady, setHasVoiceReady] = useState(false);
   const [geminiApiKey, setGeminiApiKey] = useState(
     () => localStorage.getItem('jago_gemini_key') || ''
   );
@@ -47,13 +55,19 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [durationInFrames, setDurationInFrames] = useState(PROMO_DURATION);
-  const [voiceLabel, setVoiceLabel] = useState('VO Universal (Cocok Semua Game)');
+  const [voiceLabel, setVoiceLabel] = useState('Belum ada VO (Generate / Upload)');
   const [selectedVoice, setSelectedVoice] = useState('Charon');
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
   const [isScriptCustom, setIsScriptCustom] = useState(false);
   const [narrationScript, setNarrationScript] = useState(() =>
-    buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
+    buildPromoScript('', '')
   );
+
+  // 3 Checklist Wajib sebelum bisa Render & Download MP4
+  const isPosterChecked = hasPosterReady;
+  const isDetailsChecked = videoProps.gameTitle.trim().length > 0;
+  const isAudioChecked = hasVoiceReady;
+  const isReadyToRender = isPosterChecked && isDetailsChecked && isAudioChecked;
 
   const posterInputRef = useRef(null);
   const voiceInputRef = useRef(null);
@@ -85,6 +99,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
       const { artworkUrl } = await extractPosterAssets(dataUrl, cropMode);
       updateProp('artworkUrl', artworkUrl);
+      setHasPosterReady(true);
       showToast('Poster berhasil di-crop & dipasang ke video!');
     } catch (err) {
       console.error(err);
@@ -138,6 +153,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     if (!isScriptCustom) {
       setNarrationScript(buildPromoScript(mainTitle.toUpperCase(), subTitle.toUpperCase()));
     }
+    setHasPosterReady(true);
     showToast('Data & artwork ditarik dari Single Showcase!');
   };
 
@@ -164,8 +180,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       setDurationInFrames(syncedFrames);
       updateProp('narrationUrl', audioUrl);
       updateProp('enableNarration', true);
+      setHasVoiceReady(true);
 
-      const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ');
+      const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ') || 'Game';
       setVoiceLabel(`${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`);
       showToast(`VO "${titleTag}" siap! Durasi video otomatis disesuaikan ke ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
@@ -194,12 +211,14 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       setDurationInFrames(syncedFrames);
       updateProp('narrationUrl', masteredUrl);
       updateProp('enableNarration', true);
+      setHasVoiceReady(true);
       setVoiceLabel(`${file.name} (${durationSec.toFixed(1)}d)`);
       showToast(`Voiceover di-mastering! Durasi video otomatis jadi ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       console.error(err);
       const fallbackUrl = URL.createObjectURL(file);
       updateProp('narrationUrl', fallbackUrl);
+      setHasVoiceReady(true);
       setVoiceLabel(file.name);
       showToast('Voiceover dipasang!');
     } finally {
@@ -236,6 +255,10 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   // Official Remotion Web Renderer — renders EXACT Live Preview component directly to MP4!
   const handleExportVideo = async () => {
     if (isExportingVideo) return;
+    if (!isReadyToRender) {
+      showToast('Lengkapi semua 3 checklist (Poster, Detail Game, Audio & VO) sebelum merender!');
+      return;
+    }
     setIsExportingVideo(true);
     setExportProgress(1);
     showToast('Merender MP4 1080×1920 persis Live Preview (tanpa rekam layar)...');
@@ -291,15 +314,15 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           <button
             type="button"
             onClick={() => {
-              setVideoProps({ ...DEFAULT_VIDEO_PROPS });
+              setVideoProps({ ...INITIAL_STUDIO_PROPS });
               setDurationInFrames(PROMO_DURATION);
               setUploadedPosterRaw(null);
+              setHasPosterReady(false);
+              setHasVoiceReady(false);
               setIsScriptCustom(false);
-              setNarrationScript(
-                buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
-              );
-              setVoiceLabel('VO Universal (Cocok Semua Game)');
-              showToast('Template video dikembalikan ke default');
+              setNarrationScript(buildPromoScript('', ''));
+              setVoiceLabel('Belum ada VO (Generate / Upload)');
+              showToast('Template video dikembalikan ke awal');
             }}
             title="Reset ke pengaturan awal"
             className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
@@ -311,9 +334,21 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         <div className="p-4 space-y-5 flex-1 overflow-y-auto">
           {/* 1. UPLOAD POSTER GAME */}
           <section className="space-y-2.5">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              1. Sumber Poster / Cover
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                1. Sumber Poster / Cover
+              </h3>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  isPosterChecked
+                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                    : 'bg-zinc-900 border-white/[0.08] text-zinc-500'
+                }`}
+              >
+                {isPosterChecked ? <Check className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />}
+                {isPosterChecked ? 'Siap' : 'Wajib'}
+              </span>
+            </div>
 
             {/* Mode Crop Toggle */}
             <div className="grid grid-cols-2 gap-1 bg-[#0a0a0c] p-0.5 rounded-lg border border-white/[0.08]">
@@ -365,9 +400,21 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
           {/* 2. TEKS & PLATFORM */}
           <section className="space-y-3 pt-4 border-t border-white/[0.07]">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              2. Detail Game &amp; Teks
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                2. Detail Game &amp; Teks
+              </h3>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  isDetailsChecked
+                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                    : 'bg-zinc-900 border-white/[0.08] text-zinc-500'
+                }`}
+              >
+                {isDetailsChecked ? <Check className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />}
+                {isDetailsChecked ? 'Siap' : 'Wajib'}
+              </span>
+            </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
@@ -376,7 +423,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   type="text"
                   value={videoProps.gameTitle}
                   onChange={(e) => updateProp('gameTitle', e.target.value.toUpperCase())}
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold focus:outline-none focus:border-[#e5b85b]/60"
+                  placeholder="CYBERPUNK"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
               <div>
@@ -386,7 +434,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   value={videoProps.gameSubtitle}
                   onChange={(e) => updateProp('gameSubtitle', e.target.value.toUpperCase())}
                   placeholder="2077"
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold focus:outline-none focus:border-[#e5b85b]/60"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
                 />
               </div>
             </div>
@@ -450,9 +498,21 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
           {/* 3. AUDIO, BGM, SFX & VOICEOVER */}
           <section className="space-y-3 pt-4 border-t border-white/[0.07]">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              3. Audio &amp; Voiceover
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                3. Audio &amp; Voiceover
+              </h3>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  isAudioChecked
+                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                    : 'bg-zinc-900 border-white/[0.08] text-zinc-500'
+                }`}
+              >
+                {isAudioChecked ? <Check className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />}
+                {isAudioChecked ? 'Siap' : 'Wajib'}
+              </span>
+            </div>
 
             {/* Track Toggles */}
             <div className="grid grid-cols-3 gap-1.5">
@@ -645,18 +705,48 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           </section>
         </div>
 
-        {/* EXPORT BUTTON STICKY FOOTER */}
-        <div className="p-4 border-t border-white/[0.08] bg-[#111113] sticky bottom-0 space-y-2">
+        {/* EXPORT BUTTON STICKY FOOTER WITH 3-STEP CHECKLIST */}
+        <div className="p-4 border-t border-white/[0.08] bg-[#111113] sticky bottom-0 space-y-2.5">
+          {/* 3-Step Render Checklist */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              { label: '1. Poster', done: isPosterChecked },
+              { label: '2. Detail', done: isDetailsChecked },
+              { label: '3. Audio VO', done: isAudioChecked },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className={`px-2 py-1.5 rounded-md border text-[10px] font-medium flex items-center justify-center gap-1 transition-colors ${
+                  item.done
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    : 'bg-[#161619] border-white/[0.07] text-zinc-500'
+                }`}
+              >
+                {item.done ? (
+                  <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                ) : (
+                  <span className="w-2.5 h-2.5 rounded-full border border-zinc-600 shrink-0" />
+                )}
+                <span className="truncate">{item.label}</span>
+              </div>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={handleExportVideo}
-            disabled={isExportingVideo}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#e5b85b] hover:bg-[#ecc470] disabled:opacity-60 text-zinc-950 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+            disabled={isExportingVideo || !isReadyToRender}
+            className="w-full py-2.5 px-4 rounded-lg bg-[#e5b85b] hover:bg-[#ecc470] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-zinc-950 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
           >
             {isExportingVideo ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Merender MP4 ({exportProgress}%)...
+              </>
+            ) : !isReadyToRender ? (
+              <>
+                <Download className="w-4 h-4" />
+                Lengkapi 3 Checklist untuk Render
               </>
             ) : (
               <>
