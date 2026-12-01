@@ -80,6 +80,41 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     localStorage.setItem('jago_gemini_key', val);
   };
 
+  // Shared helper: run Gemini Vision scan on a poster dataUrl
+  const runPosterAiScan = async (dataUrl, artworkOverride = null) => {
+    const effectiveKey = geminiApiKey.trim() || import.meta.env.VITE_GEMINI_API_KEY || '';
+    if (!effectiveKey) {
+      setShowAiConfig(true);
+      showToast('Masukkan Gemini API Key terlebih dahulu untuk Auto-Read AI.');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const parsed = await analyzePosterWithGemini(dataUrl, effectiveKey);
+      if (parsed) {
+        setVideoProps((prev) => ({
+          ...prev,
+          ...(artworkOverride ? { artworkUrl: artworkOverride } : {}),
+          gameTitle: parsed.gameTitle || prev.gameTitle,
+          gameSubtitle: parsed.gameSubtitle,
+          genre: parsed.genre || prev.genre,
+          badgeTop: parsed.badgeTop || prev.badgeTop,
+          ctaText: parsed.ctaText || prev.ctaText,
+          platforms: parsed.platforms || prev.platforms,
+        }));
+        setIsScriptCustom(false);
+        setNarrationScript(buildPromoScript(parsed.gameTitle, parsed.gameSubtitle));
+        showToast(`AI mendeteksi: ${parsed.gameTitle} ${parsed.gameSubtitle}`.trim());
+      }
+    } catch (aiErr) {
+      console.error('Gemini poster analysis failed:', aiErr);
+      showToast(`AI gagal membaca poster: ${aiErr?.message || 'cek API Key Gemini'}`);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   // Upload Poster -> Auto-Crop + Optional AI Vision Read
   const handlePosterUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -94,33 +129,10 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       updateProp('artworkUrl', artworkUrl);
       showToast('Poster berhasil di-crop & dipasang ke video!');
 
-      // Auto-analyze via Gemini if key is available
+      // Auto-analyze via Gemini if key is already available
       const effectiveKey = geminiApiKey.trim() || import.meta.env.VITE_GEMINI_API_KEY || '';
       if (effectiveKey) {
-        setIsAnalyzing(true);
-        try {
-          const parsed = await analyzePosterWithGemini(dataUrl, effectiveKey);
-          if (parsed) {
-            setVideoProps((prev) => ({
-              ...prev,
-              artworkUrl,
-              gameTitle: parsed.gameTitle || prev.gameTitle,
-              gameSubtitle: parsed.gameSubtitle,
-              genre: parsed.genre || prev.genre,
-              badgeTop: parsed.badgeTop || prev.badgeTop,
-              platforms: parsed.platforms || prev.platforms,
-            }));
-            if (!isScriptCustom) {
-              setNarrationScript(buildPromoScript(parsed.gameTitle, parsed.gameSubtitle));
-            }
-            showToast(`AI mendeteksi: ${parsed.gameTitle} ${parsed.gameSubtitle}`);
-          }
-        } catch (aiErr) {
-          console.warn('Gemini poster analysis failed:', aiErr);
-          showToast('Artwork terpasang. Edit teks manual di panel kiri.');
-        } finally {
-          setIsAnalyzing(false);
-        }
+        await runPosterAiScan(dataUrl, artworkUrl);
       }
     } catch (err) {
       console.error(err);
@@ -423,6 +435,26 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   </>
                 )}
               </button>
+
+              {uploadedPosterRaw && (
+                <button
+                  onClick={() => runPosterAiScan(uploadedPosterRaw)}
+                  disabled={isAnalyzing}
+                  className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Membaca Teks Poster...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Scan &amp; Isi Teks Poster dengan AI
+                    </>
+                  )}
+                </button>
+              )}
 
               <button
                 onClick={handleSyncFromSingleShowcase}

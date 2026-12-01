@@ -1,5 +1,3 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
 /**
  * Load an image from a dataURL / objectURL / public URL.
  */
@@ -84,54 +82,103 @@ export async function extractPosterAssets(dataUrl, cropMode = 'jago-poster') {
 }
 
 /**
- * Analyze a poster image using Gemini Vision API to auto-extract
- * gameTitle, gameSubtitle, genre, platforms, and headline.
+ * Compress/resize poster image to max 1024px JPEG for fast, reliable Gemini Vision analysis.
+ */
+async function resizeImageForVision(dataUrl, maxDim = 1024) {
+  const img = await loadImageElement(dataUrl);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const scale = Math.min(1, maxDim / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const base64 = jpegDataUrl.split(',')[1];
+  return { mimeType: 'image/jpeg', base64Data: base64 };
+}
+
+/**
+ * Analyze a poster image using Gemini Vision REST API (strict JSON mode + model fallback)
+ * to auto-extract gameTitle, gameSubtitle, genre, badgeTop, ctaText, and platforms.
  */
 export async function analyzePosterWithGemini(dataUrl, apiKey) {
   const key = (apiKey || import.meta.env.VITE_GEMINI_API_KEY || '').trim();
   if (!key) {
-    return null;
+    throw new Error('Gemini API Key belum diisi.');
   }
 
-  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) return null;
+  const { mimeType, base64Data } = await resizeImageForVision(dataUrl, 1024);
 
-  const mimeType = match[1];
-  const base64Data = match[2];
-
-  const genAI = new GoogleGenerativeAI(key);
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-
-  const prompt = `Analisis poster game ini dan kembalikan HANYA JSON valid (tanpa markdown/backtick) dengan struktur persis berikut:
+  const prompt = `Baca semua teks pada poster game ini dengan teliti. Kembalikan JSON valid dengan field berikut:
 {
-  "gameTitle": "NAMA GAME UTAMA DALAM HURUF KAPITAL (contoh: CYBERPUNK atau CALL OF DUTY)",
-  "gameSubtitle": "SUBJUDUL ATAU ANGKA SERI (contoh: 2077 atau MW3, kosongkan string '' jika tidak ada)",
-  "genre": "GENRE GAME KAPITAL (contoh: ACTION RPG atau ACTION FPS)",
-  "badgeTop": "PC GAMES",
+  "gameTitle": "NAMA GAME UTAMA KAPITAL (misal: CALL OF DUTY, CYBERPUNK, RED DEAD REDEMPTION, GTA)",
+  "gameSubtitle": "ANGKA SERI ATAU SUBJUDUL KAPITAL (misal: MW3, 2077, 2, V — isi string kosong '' jika tidak ada)",
+  "genre": "GENRE GAME KAPITAL (misal: ACTION RPG, ACTION FPS, OPEN WORLD — tebak genre yang paling tepat jika tidak tertulis di poster)",
+  "badgeTop": "TEKS PLAT ATAS (misal: PC GAMES atau PS5 GAMES, default 'PC GAMES')",
+  "ctaText": "TEKS BANNER BAWAH (default 'PROSES CEPAT TANPA RIBET')",
   "platforms": ["PS5", "XBOX", "PC", "STEAM", "EPIC", "GOG"]
-}`;
+}
+Untuk platforms, pilih hanya dari: PS5, XBOX, PC, STEAM, EPIC, GOG yang terlihat pada poster (jika tidak terlihat, kembalikan semua 6).`;
 
-  const result = await model.generateContent([
-    prompt,
-    {
-      inlineData: {
-        data: base64Data,
-        mimeType,
-      },
-    },
-  ]);
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  let lastError = null;
 
-  const rawText = result.response.text().trim();
-  const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-  const parsed = JSON.parse(cleaned);
+  for (const modelName of models) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType, data: base64Data } },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1,
+          },
+        }),
+      });
 
-  return {
-    gameTitle: String(parsed.gameTitle || '').toUpperCase().trim(),
-    gameSubtitle: String(parsed.gameSubtitle || '').toUpperCase().trim(),
-    genre: String(parsed.genre || 'ACTION RPG').toUpperCase().trim(),
-    badgeTop: String(parsed.badgeTop || 'PC GAMES').toUpperCase().trim(),
-    platforms: Array.isArray(parsed.platforms) && parsed.platforms.length > 0
-      ? parsed.platforms.map((p) => String(p).toUpperCase().trim()).slice(0, 6)
-      : ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'],
-  };
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`Gemini (${modelName}) error ${res.status}: ${errBody.slice(0, 140)}`);
+      }
+
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('Respons AI tidak berisi JSON.');
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      const validPlats = ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'];
+      const detectedPlats = Array.isArray(parsed.platforms)
+        ? parsed.platforms
+            .map((p) => String(p).toUpperCase().replace('EPIC GAMES', 'EPIC').trim())
+            .filter((p) => validPlats.includes(p))
+        : [];
+
+      return {
+        gameTitle: String(parsed.gameTitle || '').toUpperCase().trim(),
+        gameSubtitle: String(parsed.gameSubtitle || '').toUpperCase().trim(),
+        genre: String(parsed.genre || 'ACTION RPG').toUpperCase().trim(),
+        badgeTop: String(parsed.badgeTop || 'PC GAMES').toUpperCase().trim(),
+        ctaText: String(parsed.ctaText || 'PROSES CEPAT TANPA RIBET').toUpperCase().trim(),
+        platforms: detectedPlats.length > 0 ? [...new Set(detectedPlats)] : validPlats,
+      };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError || new Error('Gagal membaca poster dengan Gemini Vision.');
 }
