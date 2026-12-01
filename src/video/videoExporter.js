@@ -382,7 +382,7 @@ function drawPromoFrame(ctx, frame, totalFrames, props, assets) {
   // 2. READY STOCK RIBBON (Top Right)
   // =========================================================================
   const ribIn = easeOutBack(clamp01((frame - 4) / 22));
-  const ribY = 180 + (1 - ribIn) * -220 + Math.sin(frame / 18) * 2.5;
+  const ribY = 105 + (1 - ribIn) * -310 + Math.sin(frame / 18) * 2.5;
   ctx.save();
   ctx.translate(W - 34 - 158, ribY);
   ctx.shadowColor = 'rgba(0,0,0,0.75)';

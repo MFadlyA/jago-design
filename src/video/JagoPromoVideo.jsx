@@ -318,11 +318,11 @@ const ReadyStockRibbon = ({ line1, line2 }) => {
     <div
       style={{
         position: 'absolute',
-        top: 180,
+        top: 105,
         right: 34,
         width: 158,
         height: 196,
-        transform: `translateY(${(1 - enter) * -220 + floatY}px)`,
+        transform: `translateY(${(1 - enter) * -310 + floatY}px)`,
         filter: 'drop-shadow(0 14px 24px rgba(0,0,0,0.75))',
         zIndex: 55,
       }}
