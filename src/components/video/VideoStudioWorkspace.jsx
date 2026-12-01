@@ -28,6 +28,10 @@ import {
   exportPromoVideoInBrowser,
   masterAudioFileInBrowser,
 } from '../../video/videoExporter';
+import {
+  VOICE_OPTIONS,
+  generateDynamicVoiceover,
+} from '../../video/voiceGenerator';
 
 const ALL_PLATFORMS = ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'];
 
@@ -50,7 +54,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [voiceLabel, setVoiceLabel] = useState('VO Universal (Cocok Semua Game)');
-  const [selectedVoice, setSelectedVoice] = useState('id-ID-ArdiNeural');
+  const [selectedVoice, setSelectedVoice] = useState('Charon');
+  const [needsKeyHint, setNeedsKeyHint] = useState(false);
   const [isScriptCustom, setIsScriptCustom] = useState(false);
   const [narrationScript, setNarrationScript] = useState(() =>
     buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
@@ -171,7 +176,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     showToast('Data & artwork ditarik dari Single Showcase!');
   };
 
-  // Auto-Generate Voiceover via Cloudflare Pages Function (/api/tts) + Studio Mastering
+  // Auto-Generate Voiceover via Gemini AI TTS (browser direct) or /api/tts + Studio Mastering
   const handleGenerateVoiceover = async () => {
     if (isGeneratingVoice) return;
     const text = narrationScript.trim();
@@ -181,34 +186,29 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     }
 
     setIsGeneratingVoice(true);
+    setNeedsKeyHint(false);
     try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          voice: selectedVoice,
-          rate: '+20%',
-          pitch: selectedVoice === 'id-ID-ArdiNeural' ? '-1Hz' : '+0Hz',
-        }),
+      const { audioUrl, engine } = await generateDynamicVoiceover({
+        text,
+        voiceOption: selectedVoice,
+        apiKey: geminiApiKey,
       });
 
-      if (!res.ok) {
-        throw new Error(`TTS API error (${res.status})`);
-      }
-
-      const rawBlob = await res.blob();
-      const masteredUrl = await masterAudioFileInBrowser(rawBlob);
-      updateProp('narrationUrl', masteredUrl);
+      updateProp('narrationUrl', audioUrl);
       updateProp('enableNarration', true);
 
-      const voiceName = selectedVoice === 'id-ID-ArdiNeural' ? 'Ardi' : 'Gadis';
       const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ');
-      setVoiceLabel(`AI VO ${voiceName} — ${titleTag}`);
+      setVoiceLabel(`${engine} — ${titleTag}`);
       showToast(`Voiceover "${titleTag}" siap & sudah di-mastering!`);
     } catch (err) {
-      console.error('Auto VO generation failed:', err);
-      showToast('Generate VO otomatis aktif setelah deploy di Cloudflare Pages (atau upload VO manual).');
+      if (err?.code === 'NEED_GEMINI_KEY') {
+        setNeedsKeyHint(true);
+        setShowAiConfig(true);
+        showToast('Masukkan Gemini API Key (gratis) di bawah untuk Generate VO langsung di browser!');
+      } else {
+        console.error('Auto VO generation failed:', err);
+        showToast(err?.message || 'Gagal generate VO. Cek API Key Gemini Anda.');
+      }
     } finally {
       setIsGeneratingVoice(false);
     }
@@ -579,28 +579,51 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               </div>
 
               {/* Voice Character Selector */}
-              <div className="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
-                <button
-                  onClick={() => setSelectedVoice('id-ID-ArdiNeural')}
-                  className={`py-1 px-2 rounded text-[11px] font-semibold transition ${
-                    selectedVoice === 'id-ID-ArdiNeural'
-                      ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Ardi (Pria)
-                </button>
-                <button
-                  onClick={() => setSelectedVoice('id-ID-GadisNeural')}
-                  className={`py-1 px-2 rounded text-[11px] font-semibold transition ${
-                    selectedVoice === 'id-ID-GadisNeural'
-                      ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Gadis (Wanita)
-                </button>
+              <div className="grid grid-cols-1 gap-1 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
+                {VOICE_OPTIONS.map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => setSelectedVoice(v.id)}
+                    className={`py-1.5 px-2.5 rounded text-[11px] font-semibold text-left flex items-center justify-between transition ${
+                      selectedVoice === v.id
+                        ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <span>{v.label}</span>
+                    {selectedVoice === v.id && <Check className="w-3 h-3 text-amber-300" />}
+                  </button>
+                ))}
               </div>
+
+              {/* Inline Gemini API Key Box when needed */}
+              {(needsKeyHint || !geminiApiKey.trim()) && !import.meta.env.VITE_GEMINI_API_KEY && (
+                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/30 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold text-amber-200">
+                      Gemini API Key (Gratis untuk AI VO &amp; Auto-Read)
+                    </span>
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[10px] text-sky-300 hover:underline shrink-0"
+                    >
+                      Ambil Key Gratis ↗
+                    </a>
+                  </div>
+                  <input
+                    type="password"
+                    value={geminiApiKey}
+                    onChange={(e) => {
+                      handleSaveApiKey(e.target.value);
+                      if (e.target.value.trim()) setNeedsKeyHint(false);
+                    }}
+                    placeholder="Tempel AIzaSy... (disimpan otomatis di browser)"
+                    className="w-full px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] text-slate-100 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              )}
 
               {/* Editable Script */}
               <div className="space-y-1">
