@@ -31,6 +31,11 @@ import {
 
 const ALL_PLATFORMS = ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'];
 
+function buildPromoScript(gameTitle, gameSubtitle) {
+  const fullTitle = [gameTitle, gameSubtitle].filter(Boolean).join(' ').trim() || 'Game favoritmu';
+  return `Game PC resmi original, ready stock! ${fullTitle}! Seratus persen original Steam, bebas antrian, full DLC, dan garansi seumur hidup. Proses cepat tanpa ribet hanya di Jago Games!`;
+}
+
 export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [videoProps, setVideoProps] = useState({ ...DEFAULT_VIDEO_PROPS });
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
@@ -41,15 +46,27 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [showAiConfig, setShowAiConfig] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isMasteringVoice, setIsMasteringVoice] = useState(false);
+  const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
-  const [voiceLabel, setVoiceLabel] = useState('Default Mastered VO (Cyberpunk)');
+  const [voiceLabel, setVoiceLabel] = useState('VO Universal (Cocok Semua Game)');
+  const [selectedVoice, setSelectedVoice] = useState('id-ID-ArdiNeural');
+  const [isScriptCustom, setIsScriptCustom] = useState(false);
+  const [narrationScript, setNarrationScript] = useState(() =>
+    buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
+  );
 
   const posterInputRef = useRef(null);
   const voiceInputRef = useRef(null);
 
   const updateProp = (key, value) => {
-    setVideoProps((prev) => ({ ...prev, [key]: value }));
+    setVideoProps((prev) => {
+      const next = { ...prev, [key]: value };
+      if (!isScriptCustom && (key === 'gameTitle' || key === 'gameSubtitle')) {
+        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle));
+      }
+      return next;
+    });
   };
 
   const handleSaveApiKey = (val) => {
@@ -87,6 +104,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               badgeTop: parsed.badgeTop || prev.badgeTop,
               platforms: parsed.platforms || prev.platforms,
             }));
+            if (!isScriptCustom) {
+              setNarrationScript(buildPromoScript(parsed.gameTitle, parsed.gameSubtitle));
+            }
             showToast(`AI mendeteksi: ${parsed.gameTitle} ${parsed.gameSubtitle}`);
           }
         } catch (aiErr) {
@@ -145,7 +165,53 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       platforms: activePlats.length > 0 ? activePlats : prev.platforms,
       ctaText: t2Data.bannerText || prev.ctaText,
     }));
+    if (!isScriptCustom) {
+      setNarrationScript(buildPromoScript(mainTitle.toUpperCase(), subTitle.toUpperCase()));
+    }
     showToast('Data & artwork ditarik dari Single Showcase!');
+  };
+
+  // Auto-Generate Voiceover via Cloudflare Pages Function (/api/tts) + Studio Mastering
+  const handleGenerateVoiceover = async () => {
+    if (isGeneratingVoice) return;
+    const text = narrationScript.trim();
+    if (!text) {
+      showToast('Isi naskah voiceover terlebih dahulu.');
+      return;
+    }
+
+    setIsGeneratingVoice(true);
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          voice: selectedVoice,
+          rate: '+20%',
+          pitch: selectedVoice === 'id-ID-ArdiNeural' ? '-1Hz' : '+0Hz',
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`TTS API error (${res.status})`);
+      }
+
+      const rawBlob = await res.blob();
+      const masteredUrl = await masterAudioFileInBrowser(rawBlob);
+      updateProp('narrationUrl', masteredUrl);
+      updateProp('enableNarration', true);
+
+      const voiceName = selectedVoice === 'id-ID-ArdiNeural' ? 'Ardi' : 'Gadis';
+      const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ');
+      setVoiceLabel(`AI VO ${voiceName} — ${titleTag}`);
+      showToast(`Voiceover "${titleTag}" siap & sudah di-mastering!`);
+    } catch (err) {
+      console.error('Auto VO generation failed:', err);
+      showToast('Generate VO otomatis aktif setelah deploy di Cloudflare Pages (atau upload VO manual).');
+    } finally {
+      setIsGeneratingVoice(false);
+    }
   };
 
   // Upload custom voiceover + Broadcast Mastering in browser
@@ -250,7 +316,11 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
             onClick={() => {
               setVideoProps({ ...DEFAULT_VIDEO_PROPS });
               setUploadedPosterRaw(null);
-              setVoiceLabel('Default Mastered VO (Cyberpunk)');
+              setIsScriptCustom(false);
+              setNarrationScript(
+                buildPromoScript(DEFAULT_VIDEO_PROPS.gameTitle, DEFAULT_VIDEO_PROPS.gameSubtitle)
+              );
+              setVoiceLabel('VO Universal (Cocok Semua Game)');
               showToast('Template video di-reset ke default');
             }}
             title="Reset ke Default"
@@ -497,20 +567,94 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               />
             </div>
 
-            {/* Custom VO Upload with Auto Studio Mastering */}
-            <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+            {/* Auto-Generate Voiceover + Script Editor */}
+            <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-300 font-medium truncate max-w-[230px]">
+                <span className="text-[11px] text-slate-300 font-medium truncate max-w-[215px]">
                   {voiceLabel}
                 </span>
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
                   Broadcast EQ
                 </span>
               </div>
+
+              {/* Voice Character Selector */}
+              <div className="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
+                <button
+                  onClick={() => setSelectedVoice('id-ID-ArdiNeural')}
+                  className={`py-1 px-2 rounded text-[11px] font-semibold transition ${
+                    selectedVoice === 'id-ID-ArdiNeural'
+                      ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Ardi (Pria)
+                </button>
+                <button
+                  onClick={() => setSelectedVoice('id-ID-GadisNeural')}
+                  className={`py-1 px-2 rounded text-[11px] font-semibold transition ${
+                    selectedVoice === 'id-ID-GadisNeural'
+                      ? 'bg-slate-800 text-amber-200 border border-amber-500/30'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Gadis (Wanita)
+                </button>
+              </div>
+
+              {/* Editable Script */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] text-slate-400">Naskah Narasi (otomatis ikut judul)</span>
+                  {isScriptCustom && (
+                    <button
+                      onClick={() => {
+                        setIsScriptCustom(false);
+                        setNarrationScript(
+                          buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle)
+                        );
+                      }}
+                      className="text-[10px] text-amber-300 hover:underline"
+                    >
+                      Sinkronkan Judul
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={3}
+                  value={narrationScript}
+                  onChange={(e) => {
+                    setIsScriptCustom(true);
+                    setNarrationScript(e.target.value);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700/80 text-[11px] text-slate-200 leading-relaxed focus:outline-none focus:border-amber-400 resize-none"
+                />
+              </div>
+
+              {/* Generate Auto VO Button */}
+              <button
+                onClick={handleGenerateVoiceover}
+                disabled={isGeneratingVoice}
+                className="w-full py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+              >
+                {isGeneratingVoice ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Membuat & Mastering VO...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Generate VO Otomatis (Sesuai Judul)
+                  </>
+                )}
+              </button>
+
+              {/* Upload Custom VO Fallback */}
               <button
                 onClick={() => voiceInputRef.current?.click()}
                 disabled={isMasteringVoice}
-                className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+                className="w-full py-1.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
               >
                 {isMasteringVoice ? (
                   <>
@@ -519,8 +663,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   </>
                 ) : (
                   <>
-                    <Mic className="w-3.5 h-3.5 text-amber-300" />
-                    Upload Voiceover Sendiri (Auto-Mastering)
+                    <Mic className="w-3.5 h-3.5 text-slate-400" />
+                    Atau Upload File VO Sendiri
                   </>
                 )}
               </button>
