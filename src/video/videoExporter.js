@@ -1042,3 +1042,208 @@ export async function exportPromoVideoInBrowser(props, onProgress, durationInFra
     requestAnimationFrame(tick);
   });
 }
+
+/**
+ * Record the ACTUAL Live Remotion <Player> DOM at 100% identical visual quality
+ * using Chrome/Edge Region Capture API (CropTarget.fromElement) + lossless Web Audio mixing!
+ */
+export async function recordLivePreviewInBrowser({
+  captureElement,
+  playerRef,
+  props,
+  durationInFrames = PROMO_DURATION,
+  onProgress,
+  onCaptureReady,
+}) {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error('Browser tidak mendukung perekaman Live Preview. Gunakan Chrome atau Edge desktop.');
+  }
+
+  const fps = 30;
+  const totalFrames = Math.max(PROMO_DURATION, durationInFrames || PROMO_DURATION);
+  const durationSec = totalFrames / fps;
+
+  // 1. Ask user to share current tab (1-click in Chrome/Edge)
+  const displayStream = await navigator.mediaDevices.getDisplayMedia({
+    video: {
+      frameRate: { ideal: 60, max: 60 },
+      displaySurface: 'browser',
+    },
+    audio: false,
+    preferCurrentTab: true,
+    selfBrowserSurface: 'include',
+  });
+
+  const [videoTrack] = displayStream.getVideoTracks();
+  if (!videoTrack) {
+    throw new Error('Track video tidak ditemukan.');
+  }
+
+  // Let React switch to fullscreen clean capture layout & wait for layout paint
+  if (onCaptureReady) {
+    await onCaptureReady();
+  }
+  await new Promise((r) => setTimeout(r, 220));
+
+  // 2. Crop captured video track EXACTLY to the <Player> element
+  try {
+    if (typeof window.CropTarget !== 'undefined' && captureElement && videoTrack.cropTo) {
+      const target = await window.CropTarget.fromElement(captureElement);
+      await videoTrack.cropTo(target);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  } catch (cropErr) {
+    console.warn('CropTarget fallback:', cropErr);
+  }
+
+  // 3. Prepare clean Web Audio mixer (BGM + SFX + Mastered VO)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const dest = audioCtx.createMediaStreamDestination();
+
+  const loadAudioBuffer = async (url) => {
+    if (!url) return null;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      return await audioCtx.decodeAudioData(arr);
+    } catch {
+      return null;
+    }
+  };
+
+  const audioUrls = {
+    bgm: props.enableBgm ? '/video/bgm.wav' : null,
+    narration: props.enableNarration ? props.narrationUrl : null,
+    impact: props.enableSfx ? '/video/sfx-impact.wav' : null,
+    shimmer: props.enableSfx ? '/video/sfx-shimmer.wav' : null,
+    whoosh: props.enableSfx ? '/video/sfx-whoosh.wav' : null,
+    chime1: props.enableSfx ? '/video/sfx-chime-1.wav' : null,
+    chime2: props.enableSfx ? '/video/sfx-chime-2.wav' : null,
+    chime3: props.enableSfx ? '/video/sfx-chime-3.wav' : null,
+    chime4: props.enableSfx ? '/video/sfx-chime-4.wav' : null,
+    slam: props.enableSfx ? '/video/sfx-slam.wav' : null,
+  };
+
+  const entries = await Promise.all(
+    Object.entries(audioUrls).map(async ([k, url]) => [k, await loadAudioBuffer(url)])
+  );
+  const buffers = Object.fromEntries(entries);
+
+  const combinedStream = new MediaStream([
+    videoTrack,
+    ...dest.stream.getAudioTracks(),
+  ]);
+
+  const preferredMimeTypes = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  const mimeType = preferredMimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+  const recorder = new MediaRecorder(combinedStream, {
+    mimeType,
+    videoBitsPerSecond: 10_000_000,
+    audioBitsPerSecond: 192_000,
+  });
+
+  const chunks = [];
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
+
+  const scheduleSound = (buf, offsetSec, volume, loop = false, fadeOutEndSec = null) => {
+    if (!buf) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop = loop;
+    const gain = audioCtx.createGain();
+    const startAt = audioCtx.currentTime + offsetSec;
+    gain.gain.setValueAtTime(volume, startAt);
+    if (fadeOutEndSec && fadeOutEndSec > 1) {
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime + fadeOutEndSec - 0.8);
+      gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + fadeOutEndSec);
+    }
+    src.connect(gain);
+    gain.connect(dest);
+    // Also route to speakers so user hears live preview audio while recording
+    gain.connect(audioCtx.destination);
+    src.start(startAt);
+    if (loop && fadeOutEndSec) {
+      src.stop(audioCtx.currentTime + fadeOutEndSec + 0.05);
+    }
+  };
+
+  const cleanup = () => {
+    try { playerRef.current?.pause(); } catch {}
+    try { videoTrack.stop(); } catch {}
+    try { audioCtx.close(); } catch {}
+  };
+
+  return new Promise((resolve, reject) => {
+    let finished = false;
+    let progressTimer = null;
+
+    const finishRecording = () => {
+      if (finished) return;
+      finished = true;
+      if (progressTimer) clearInterval(progressTimer);
+      try {
+        if (recorder.state !== 'inactive') recorder.stop();
+      } catch {}
+    };
+
+    videoTrack.addEventListener('ended', () => {
+      if (!finished) {
+        finished = true;
+        if (progressTimer) clearInterval(progressTimer);
+        cleanup();
+        reject(new Error('Perekaman dibatalkan oleh pengguna.'));
+      }
+    });
+
+    recorder.onerror = (err) => {
+      if (progressTimer) clearInterval(progressTimer);
+      cleanup();
+      reject(err);
+    };
+
+    recorder.onstop = () => {
+      cleanup();
+      const blob = new Blob(chunks, { type: mimeType });
+      resolve({ blob, ext });
+    };
+
+    // Reset Remotion Player to frame 0 and start simultaneously with audio + recorder
+    playerRef.current?.pause();
+    playerRef.current?.seekTo(0);
+
+    recorder.start(150);
+    scheduleSound(buffers.bgm, 0, props.bgmVolume ?? 0.22, true, durationSec);
+    scheduleSound(buffers.narration, 0, props.narrationVolume ?? 1.0);
+    scheduleSound(buffers.impact, 0, 0.65);
+    scheduleSound(buffers.shimmer, 18 / fps, 0.45);
+    scheduleSound(buffers.whoosh, 60 / fps, 0.6);
+    scheduleSound(buffers.chime1, 72 / fps, 0.5);
+    scheduleSound(buffers.chime2, 92 / fps, 0.52);
+    scheduleSound(buffers.chime3, 112 / fps, 0.54);
+    scheduleSound(buffers.chime4, 132 / fps, 0.58);
+    scheduleSound(buffers.slam, 152 / fps, 0.72);
+    playerRef.current?.play();
+
+    const startTime = performance.now();
+    progressTimer = setInterval(() => {
+      const elapsedSec = (performance.now() - startTime) / 1000;
+      if (onProgress) {
+        onProgress(Math.min(99, Math.round((elapsedSec / durationSec) * 100)));
+      }
+      if (elapsedSec >= durationSec) {
+        if (onProgress) onProgress(100);
+        finishRecording();
+      }
+    }, 80);
+  });
+}

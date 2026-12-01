@@ -1124,15 +1124,17 @@ export default function JagoPromoVideo(incomingProps) {
       }}
     >
       {/* 1. BGM (loop otomatis jika VO lebih panjang dari 13 detik + fade-out halus di akhir) */}
-      {props.enableBgm && <Audio src="/video/bgm.wav" loop volume={bgmDynamicVolume} />}
+      {!props.muteAllAudio && props.enableBgm && (
+        <Audio src="/video/bgm.wav" loop volume={bgmDynamicVolume} />
+      )}
 
       {/* 2. Voiceover */}
-      {props.enableNarration && props.narrationUrl && (
+      {!props.muteAllAudio && props.enableNarration && props.narrationUrl && (
         <Audio src={props.narrationUrl} volume={props.narrationVolume} />
       )}
 
       {/* 3. SFX */}
-      {props.enableSfx && (
+      {!props.muteAllAudio && props.enableSfx && (
         <>
           <Sequence durationInFrames={35}>
             <Audio src="/video/sfx-impact.wav" volume={0.65} />

@@ -26,6 +26,7 @@ import {
 } from '../../video/posterAnalyzer';
 import {
   exportPromoVideoInBrowser,
+  recordLivePreviewInBrowser,
   masterAudioFileInBrowser,
 } from '../../video/videoExporter';
 import {
@@ -52,6 +53,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [isMasteringVoice, setIsMasteringVoice] = useState(false);
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [isExportingVideo, setIsExportingVideo] = useState(false);
+  const [isRecordingLive, setIsRecordingLive] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [durationInFrames, setDurationInFrames] = useState(PROMO_DURATION);
   const [voiceLabel, setVoiceLabel] = useState('VO Universal (Cocok Semua Game)');
@@ -64,6 +66,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
   const posterInputRef = useRef(null);
   const voiceInputRef = useRef(null);
+  const playerRef = useRef(null);
+  const captureBoxRef = useRef(null);
 
   const updateProp = (key, value) => {
     setVideoProps((prev) => {
@@ -255,13 +259,64 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     });
   };
 
-  // Direct Browser Video Export (1080x1920 + Mixed Audio)
+  const triggerBlobDownload = (blob, ext) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const slug = `${videoProps.gameTitle}-${videoProps.gameSubtitle}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    a.href = url;
+    a.download = `jago-promo-${slug || 'video'}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  // PRIMARY: Record the ACTUAL Live Remotion Preview (100% identical & silky smooth!)
+  const handleDownloadLivePreview = async () => {
+    if (isExportingVideo || isRecordingLive) return;
+    setIsExportingVideo(true);
+    setExportProgress(1);
+
+    try {
+      const { blob, ext } = await recordLivePreviewInBrowser({
+        captureElement: captureBoxRef.current,
+        playerRef,
+        props: videoProps,
+        durationInFrames,
+        onCaptureReady: () => {
+          setIsRecordingLive(true);
+        },
+        onProgress: (pct) => {
+          setExportProgress(pct);
+        },
+      });
+      triggerBlobDownload(blob, ext);
+      showToast(`Live Preview berhasil didownload (.${ext.toUpperCase()})!`);
+    } catch (err) {
+      console.error('Live preview capture error:', err);
+      const msg = err?.message || '';
+      if (msg.toLowerCase().includes('permission') || err?.name === 'NotAllowedError') {
+        showToast('Izin Share Tab dibatalkan. Klik "Share" pada tab ini untuk merekam Live Preview.');
+      } else {
+        showToast(msg || 'Gagal merekam Live Preview. Coba tombol Export Cepat di bawah.');
+      }
+    } finally {
+      setIsRecordingLive(false);
+      setIsExportingVideo(false);
+      setExportProgress(0);
+    }
+  };
+
+  // SECONDARY: Canvas 2D Fallback Export (without tab share prompt, works on mobile)
   const handleExportVideo = async () => {
-    if (isExportingVideo) return;
+    if (isExportingVideo || isRecordingLive) return;
     setIsExportingVideo(true);
     setExportProgress(1);
     const estSec = (durationInFrames / 30).toFixed(1);
-    showToast(`Merender video 1080x1920 dengan audio (~${estSec} detik)...`);
+    showToast(`Merender video cepat (~${estSec} detik)...`);
 
     try {
       const { blob, ext } = await exportPromoVideoInBrowser(
@@ -271,18 +326,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         },
         durationInFrames
       );
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const slug = `${videoProps.gameTitle}-${videoProps.gameSubtitle}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-      a.href = url;
-      a.download = `jago-promo-${slug || 'video'}.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      triggerBlobDownload(blob, ext);
       showToast(`Video berhasil didownload (.${ext.toUpperCase()})!`);
     } catch (err) {
       console.error('Export video error:', err);
@@ -708,26 +752,37 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
         </div>
 
         {/* EXPORT BUTTON STICKY FOOTER */}
-        <div className="p-4 border-t border-slate-800/80 bg-[#0b101c] sticky bottom-0">
+        <div className="p-4 border-t border-slate-800/80 bg-[#0b101c] sticky bottom-0 space-y-2">
           <button
-            onClick={handleExportVideo}
+            onClick={handleDownloadLivePreview}
             disabled={isExportingVideo}
             className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-500 hover:brightness-110 disabled:opacity-70 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition"
           >
             {isExportingVideo ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Merender Video ({exportProgress}%)...
+                {isRecordingLive
+                  ? `Merekam Live Preview (${exportProgress}%)...`
+                  : `Memproses Video (${exportProgress}%)...`}
               </>
             ) : (
               <>
                 <Download className="w-4 h-4" />
-                Export & Download Video (1080×1920)
+                Download Live Preview (100% Persis)
               </>
             )}
           </button>
+
+          <button
+            onClick={handleExportVideo}
+            disabled={isExportingVideo}
+            className="w-full py-1.5 px-3 rounded-lg bg-slate-800/70 hover:bg-slate-800 disabled:opacity-50 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
+          >
+            Mode Export Cepat (Tanpa Share Tab)
+          </button>
+
           {isExportingVideo && (
-            <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-200"
                 style={{ width: `${exportProgress}%` }}
@@ -752,25 +807,55 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           </span>
         </div>
 
-        {/* Phone / Reels Frame Container */}
+        {/* Phone / Reels Frame Container (expands cleanly during Live Preview recording for maximum HD crispness) */}
         <div
-          className="relative rounded-[28px] p-2.5 bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-700/70 shadow-2xl shadow-black/80"
-          style={{
-            height: 'min(76vh, 760px)',
-            aspectRatio: '9 / 16',
-          }}
+          className={
+            isRecordingLive
+              ? 'fixed inset-0 z-50 bg-black flex flex-col items-center justify-center'
+              : 'relative rounded-[28px] p-2.5 bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-700/70 shadow-2xl shadow-black/80'
+          }
+          style={
+            isRecordingLive
+              ? undefined
+              : {
+                  height: 'min(76vh, 760px)',
+                  aspectRatio: '9 / 16',
+                }
+          }
         >
-          <div className="w-full h-full rounded-[20px] overflow-hidden bg-black">
+          {isRecordingLive && (
+            <div className="fixed top-4 right-5 z-[60] px-3 py-1.5 rounded-full bg-red-600/90 text-white text-xs font-bold flex items-center gap-2 shadow-lg">
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+              Merekam Live Preview {exportProgress}% (Jangan pindah tab)
+            </div>
+          )}
+          <div
+            ref={captureBoxRef}
+            className={
+              isRecordingLive
+                ? 'overflow-hidden bg-black'
+                : 'w-full h-full rounded-[20px] overflow-hidden bg-black'
+            }
+            style={
+              isRecordingLive
+                ? {
+                    height: '94vh',
+                    aspectRatio: '9 / 16',
+                  }
+                : undefined
+            }
+          >
             <Player
+              ref={playerRef}
               component={JagoPromoVideo}
-              inputProps={videoProps}
+              inputProps={{ ...videoProps, muteAllAudio: isRecordingLive }}
               durationInFrames={durationInFrames}
               fps={30}
               compositionWidth={1080}
               compositionHeight={1920}
               style={{ width: '100%', height: '100%' }}
-              controls
-              loop
+              controls={!isRecordingLive}
+              loop={!isRecordingLive}
               acknowledgeRemotionLicense
             />
           </div>
