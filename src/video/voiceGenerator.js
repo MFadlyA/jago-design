@@ -152,9 +152,10 @@ export async function generateDynamicVoiceover({ text, voiceOption, apiKey }) {
     }
   }
 
-  const masteredUrl = await masterAudioFileInBrowser(rawBlob);
+  const { url: masteredUrl, durationSec } = await masterAudioFileInBrowser(rawBlob);
   return {
     audioUrl: masteredUrl,
+    durationSec,
     engine,
     voiceLabel: selected.label,
   };

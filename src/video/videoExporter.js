@@ -80,7 +80,10 @@ export async function masterAudioFileInBrowser(file) {
   src.start(0);
   const rendered = await offline.startRendering();
   const wavBlob = audioBufferToWavBlob(rendered);
-  return URL.createObjectURL(wavBlob);
+  return {
+    url: URL.createObjectURL(wavBlob),
+    durationSec: rendered.duration,
+  };
 }
 
 function audioBufferToWavBlob(buffer) {
@@ -125,7 +128,7 @@ function audioBufferToWavBlob(buffer) {
 /**
  * Render the 1080x1920 Jago Promo frame onto a 2D canvas for direct browser MP4/WebM export.
  */
-function drawPromoFrame(ctx, frame, props, assets) {
+function drawPromoFrame(ctx, frame, totalFrames, props, assets) {
   const W = 1080;
   const H = 1920;
   const { artworkImg, logoImg } = assets;
@@ -134,7 +137,8 @@ function drawPromoFrame(ctx, frame, props, assets) {
   ctx.clearRect(0, 0, W, H);
 
   // Camera push-in at end
-  const camZoom = frame >= 300 ? lerp(1, 1.035, clamp01((frame - 300) / (PROMO_DURATION - 300))) : 1;
+  const pushStart = Math.max(200, totalFrames - 90);
+  const camZoom = frame >= pushStart ? lerp(1, 1.035, clamp01((frame - pushStart) / (totalFrames - pushStart))) : 1;
   ctx.translate(W / 2, H / 2);
   ctx.scale(camZoom, camZoom);
   ctx.translate(-W / 2, -H / 2);
@@ -306,7 +310,7 @@ function drawPromoFrame(ctx, frame, props, assets) {
   ctx.clip();
 
   if (artworkImg) {
-    const imgZoom = lerp(1, 1.07, frame / PROMO_DURATION);
+    const imgZoom = lerp(1, 1.07, frame / totalFrames);
     const areaH = CARD_H - 64;
     const imgRatio = artworkImg.naturalWidth / artworkImg.naturalHeight;
     const boxRatio = CARD_W / areaH;
@@ -518,9 +522,10 @@ function drawPromoFrame(ctx, frame, props, assets) {
 /**
  * Export full 1080x1920 promo video with mixed BGM + SFX + Voiceover directly in browser!
  */
-export async function exportPromoVideoInBrowser(props, onProgress) {
+export async function exportPromoVideoInBrowser(props, onProgress, durationInFrames = PROMO_DURATION) {
   const fps = 30;
-  const durationSec = PROMO_DURATION / fps;
+  const totalFrames = Math.max(PROMO_DURATION, durationInFrames || PROMO_DURATION);
+  const durationSec = totalFrames / fps;
 
   // 1. Preload images
   const [artworkImg, logoImg] = await Promise.all([
@@ -595,15 +600,24 @@ export async function exportPromoVideoInBrowser(props, onProgress) {
   };
 
   // Helper to schedule an AudioBuffer at exact offset in seconds
-  const scheduleSound = (buf, offsetSec, volume) => {
+  const scheduleSound = (buf, offsetSec, volume, loop = false, fadeOutEndSec = null) => {
     if (!buf) return;
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
+    src.loop = loop;
     const gain = audioCtx.createGain();
-    gain.gain.value = volume;
+    const startAt = audioCtx.currentTime + offsetSec;
+    gain.gain.setValueAtTime(volume, startAt);
+    if (fadeOutEndSec && fadeOutEndSec > 1) {
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime + fadeOutEndSec - 0.8);
+      gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + fadeOutEndSec);
+    }
     src.connect(gain);
     gain.connect(dest);
-    src.start(audioCtx.currentTime + offsetSec);
+    src.start(startAt);
+    if (loop && fadeOutEndSec) {
+      src.stop(audioCtx.currentTime + fadeOutEndSec + 0.05);
+    }
   };
 
   return new Promise((resolve, reject) => {
@@ -619,7 +633,7 @@ export async function exportPromoVideoInBrowser(props, onProgress) {
     };
 
     // Schedule all audio tracks synced to frame timestamps
-    scheduleSound(buffers.bgm, 0, props.bgmVolume ?? 0.22);
+    scheduleSound(buffers.bgm, 0, props.bgmVolume ?? 0.22, true, durationSec);
     scheduleSound(buffers.narration, 0, props.narrationVolume ?? 1.0);
     scheduleSound(buffers.impact, 0, 0.65);
     scheduleSound(buffers.shimmer, 18 / fps, 0.45);
@@ -635,9 +649,9 @@ export async function exportPromoVideoInBrowser(props, onProgress) {
 
     const tick = (now) => {
       const elapsedSec = (now - startTime) / 1000;
-      const currentFrame = Math.min(PROMO_DURATION - 1, Math.floor(elapsedSec * fps));
+      const currentFrame = Math.min(totalFrames - 1, Math.floor(elapsedSec * fps));
 
-      drawPromoFrame(ctx, currentFrame, props, { artworkImg, logoImg });
+      drawPromoFrame(ctx, currentFrame, totalFrames, props, { artworkImg, logoImg });
 
       if (onProgress) {
         onProgress(Math.min(99, Math.round((elapsedSec / durationSec) * 100)));

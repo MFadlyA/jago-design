@@ -578,6 +578,7 @@ const ElectricBorderOverlay = ({ width, height }) => {
 // ---------- Kartu Game Utama ----------
 const GameCard = ({ artworkUrl, gameTitle, gameSubtitle, genre, platforms }) => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
   const enter = useSpringIn(4, 14, 0.8, 130);
 
   const slideRaw = interpolate(frame, [58, 90], [0, 1], {
@@ -594,7 +595,7 @@ const GameCard = ({ artworkUrl, gameTitle, gameSubtitle, genre, platforms }) => 
   const rotateY = interpolate(slideRaw, [0, 0.4, 1], [0, 14, 0]);
   const idleBob = Math.sin(frame / 22) * 3.5;
 
-  const imgZoom = interpolate(frame, [0, PROMO_DURATION], [1.0, 1.07], {
+  const imgZoom = interpolate(frame, [0, durationInFrames], [1.0, 1.07], {
     extrapolateRight: 'clamp',
   });
 
@@ -1096,11 +1097,23 @@ const BottomCtaBar = ({ ctaText }) => {
 export default function JagoPromoVideo(incomingProps) {
   const props = { ...DEFAULT_VIDEO_PROPS, ...incomingProps };
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
 
-  const cameraZoom = interpolate(frame, [300, PROMO_DURATION], [1, 1.035], {
+  const pushStart = Math.max(200, durationInFrames - 90);
+  const cameraZoom = interpolate(frame, [pushStart, durationInFrames], [1, 1.035], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+
+  // Smooth fade-out BGM di 0.8 detik terakhir
+  const bgmDynamicVolume = (f) => {
+    const fadeStart = Math.max(0, durationInFrames - 24);
+    const fadeFactor = interpolate(f, [fadeStart, durationInFrames], [1, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    return (props.bgmVolume ?? 0.22) * fadeFactor;
+  };
 
   return (
     <AbsoluteFill
@@ -1110,8 +1123,8 @@ export default function JagoPromoVideo(incomingProps) {
         transformOrigin: 'center center',
       }}
     >
-      {/* 1. BGM */}
-      {props.enableBgm && <Audio src="/video/bgm.wav" volume={props.bgmVolume} />}
+      {/* 1. BGM (loop otomatis jika VO lebih panjang dari 13 detik + fade-out halus di akhir) */}
+      {props.enableBgm && <Audio src="/video/bgm.wav" loop volume={bgmDynamicVolume} />}
 
       {/* 2. Voiceover */}
       {props.enableNarration && props.narrationUrl && (

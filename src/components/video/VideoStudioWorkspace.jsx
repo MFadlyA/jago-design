@@ -53,6 +53,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [durationInFrames, setDurationInFrames] = useState(PROMO_DURATION);
   const [voiceLabel, setVoiceLabel] = useState('VO Universal (Cocok Semua Game)');
   const [selectedVoice, setSelectedVoice] = useState('Charon');
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
@@ -188,18 +189,21 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     setIsGeneratingVoice(true);
     setNeedsKeyHint(false);
     try {
-      const { audioUrl, engine } = await generateDynamicVoiceover({
+      const { audioUrl, durationSec, engine } = await generateDynamicVoiceover({
         text,
         voiceOption: selectedVoice,
         apiKey: geminiApiKey,
       });
 
+      // Otomatis sesuaikan durasi video agar VO selesai tuntas + 0.8 detik jeda penutup
+      const syncedFrames = Math.max(PROMO_DURATION, Math.ceil((durationSec + 0.8) * 30));
+      setDurationInFrames(syncedFrames);
       updateProp('narrationUrl', audioUrl);
       updateProp('enableNarration', true);
 
       const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ');
-      setVoiceLabel(`${engine} — ${titleTag}`);
-      showToast(`Voiceover "${titleTag}" siap & sudah di-mastering!`);
+      setVoiceLabel(`${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`);
+      showToast(`VO "${titleTag}" siap! Durasi video otomatis disesuaikan ke ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       if (err?.code === 'NEED_GEMINI_KEY') {
         setNeedsKeyHint(true);
@@ -222,11 +226,13 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
     setIsMasteringVoice(true);
     try {
-      const masteredUrl = await masterAudioFileInBrowser(file);
+      const { url: masteredUrl, durationSec } = await masterAudioFileInBrowser(file);
+      const syncedFrames = Math.max(PROMO_DURATION, Math.ceil((durationSec + 0.8) * 30));
+      setDurationInFrames(syncedFrames);
       updateProp('narrationUrl', masteredUrl);
       updateProp('enableNarration', true);
-      setVoiceLabel(`${file.name} (Studio Mastered)`);
-      showToast('Voiceover di-mastering (bulat & jernih)!');
+      setVoiceLabel(`${file.name} (${durationSec.toFixed(1)}d)`);
+      showToast(`Voiceover di-mastering! Durasi video otomatis jadi ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       console.error(err);
       const fallbackUrl = URL.createObjectURL(file);
@@ -254,12 +260,17 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     if (isExportingVideo) return;
     setIsExportingVideo(true);
     setExportProgress(1);
-    showToast('Merender video 1080x1920 dengan audio (~13 detik)...');
+    const estSec = (durationInFrames / 30).toFixed(1);
+    showToast(`Merender video 1080x1920 dengan audio (~${estSec} detik)...`);
 
     try {
-      const { blob, ext } = await exportPromoVideoInBrowser(videoProps, (pct) => {
-        setExportProgress(pct);
-      });
+      const { blob, ext } = await exportPromoVideoInBrowser(
+        videoProps,
+        (pct) => {
+          setExportProgress(pct);
+        },
+        durationInFrames
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const slug = `${videoProps.gameTitle}-${videoProps.gameSubtitle}`
@@ -315,6 +326,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           <button
             onClick={() => {
               setVideoProps({ ...DEFAULT_VIDEO_PROPS });
+              setDurationInFrames(PROMO_DURATION);
               setUploadedPosterRaw(null);
               setIsScriptCustom(false);
               setNarrationScript(
@@ -733,7 +745,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
             9:16 Vertical (1080×1920)
           </span>
           <span className="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80">
-            30 FPS • 13 Detik
+            30 FPS • {(durationInFrames / 30).toFixed(1)} Detik (Auto-Sync VO)
           </span>
           <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200">
             Live Preview Remotion Engine
@@ -752,7 +764,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
             <Player
               component={JagoPromoVideo}
               inputProps={videoProps}
-              durationInFrames={PROMO_DURATION}
+              durationInFrames={durationInFrames}
               fps={30}
               compositionWidth={1080}
               compositionHeight={1920}
