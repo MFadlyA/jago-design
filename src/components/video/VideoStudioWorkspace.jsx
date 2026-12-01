@@ -30,19 +30,43 @@ import {
 
 const ALL_PLATFORMS = ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'];
 
-function buildPromoScript(gameTitle, gameSubtitle) {
-  const fullTitle = [gameTitle, gameSubtitle].filter(Boolean).join(' ').trim() || 'Game favoritmu';
-  return `Game PC resmi original, ready stock! ${fullTitle}! Seratus persen original Steam, bebas antrian, full DLC, dan garansi seumur hidup. Proses cepat tanpa ribet hanya di Jago Games!`;
+const cloneDefaultFeatures = () =>
+  DEFAULT_VIDEO_PROPS.features.map((feat) => ({ ...feat }));
+
+function formatFeatureForScript(feat) {
+  if (!feat) return '';
+  if (feat.highlightNumber) {
+    return [feat.mainText, feat.topText].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  }
+  return [feat.topText, String(feat.mainText || '').replace(/\n/g, ' '), feat.bottomText]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-const INITIAL_STUDIO_PROPS = {
+function buildPromoScript(gameTitle, gameSubtitle, features = DEFAULT_VIDEO_PROPS.features) {
+  const fullTitle = [gameTitle, gameSubtitle].filter(Boolean).join(' ').trim() || 'Game favoritmu';
+  const items = (features || DEFAULT_VIDEO_PROPS.features)
+    .slice(0, 4)
+    .map(formatFeatureForScript)
+    .filter(Boolean);
+  const featureSentence =
+    items.length > 1
+      ? `${items.slice(0, -1).join(', ')}, dan ${items[items.length - 1]}`
+      : items[0] || '100% original Steam, bebas antrian, full DLC, dan garansi seumur hidup';
+  return `Game PC resmi original, ready stock! ${fullTitle}! ${featureSentence}. Proses cepat tanpa ribet hanya di Jago Games!`;
+}
+
+const createInitialStudioProps = () => ({
   ...DEFAULT_VIDEO_PROPS,
   gameTitle: '',
   gameSubtitle: '',
-};
+  features: cloneDefaultFeatures(),
+});
 
 export default function VideoStudioWorkspace({ t2Data, showToast }) {
-  const [videoProps, setVideoProps] = useState({ ...INITIAL_STUDIO_PROPS });
+  const [videoProps, setVideoProps] = useState(createInitialStudioProps);
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
   const [uploadedPosterRaw, setUploadedPosterRaw] = useState(null);
   const [hasPosterReady, setHasPosterReady] = useState(false);
@@ -76,7 +100,21 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
     setVideoProps((prev) => {
       const next = { ...prev, [key]: value };
       if (!isScriptCustom && (key === 'gameTitle' || key === 'gameSubtitle')) {
-        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle));
+        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle, next.features));
+      }
+      return next;
+    });
+  };
+
+  const updateFeature = (index, patch) => {
+    setVideoProps((prev) => {
+      const baseFeatures = prev.features || cloneDefaultFeatures();
+      const nextFeatures = baseFeatures.map((feat, idx) =>
+        idx === index ? { ...feat, ...patch } : feat
+      );
+      const next = { ...prev, features: nextFeatures };
+      if (!isScriptCustom) {
+        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle, nextFeatures));
       }
       return next;
     });
@@ -151,7 +189,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       ctaText: t2Data.bannerText || prev.ctaText,
     }));
     if (!isScriptCustom) {
-      setNarrationScript(buildPromoScript(mainTitle.toUpperCase(), subTitle.toUpperCase()));
+      setNarrationScript(
+        buildPromoScript(mainTitle.toUpperCase(), subTitle.toUpperCase(), videoProps.features)
+      );
     }
     setHasPosterReady(true);
     showToast('Data & artwork ditarik dari Single Showcase!');
@@ -314,7 +354,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
           <button
             type="button"
             onClick={() => {
-              setVideoProps({ ...INITIAL_STUDIO_PROPS });
+              setVideoProps(createInitialStudioProps());
               setDurationInFrames(PROMO_DURATION);
               setUploadedPosterRaw(null);
               setHasPosterReady(false);
@@ -493,6 +533,17 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
             </div>
 
             <div>
+              <span className="text-[11px] text-zinc-400 block mb-1">Headline Atas</span>
+              <input
+                type="text"
+                value={videoProps.headline}
+                onChange={(e) => updateProp('headline', e.target.value.toUpperCase())}
+                placeholder="GAME RESMI ORIGINAL"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+              />
+            </div>
+
+            <div>
               <span className="text-[11px] text-zinc-400 block mb-1">CTA Banner Bawah</span>
               <input
                 type="text"
@@ -500,6 +551,118 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                 onChange={(e) => updateProp('ctaText', e.target.value.toUpperCase())}
                 className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
               />
+            </div>
+
+            {/* 4 Poin Keunggulan (Editable Feature Pills) */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-zinc-400">4 Poin Keunggulan</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const resetFeatures = cloneDefaultFeatures();
+                    setVideoProps((prev) => {
+                      const next = { ...prev, features: resetFeatures };
+                      if (!isScriptCustom) {
+                        setNarrationScript(
+                          buildPromoScript(next.gameTitle, next.gameSubtitle, resetFeatures)
+                        );
+                      }
+                      return next;
+                    });
+                    showToast('4 poin keunggulan dikembalikan ke default');
+                  }}
+                  className="text-[11px] text-zinc-500 hover:text-[#e5b85b] transition-colors"
+                >
+                  Reset Poin
+                </button>
+              </div>
+
+              {/* Poin 1: ORIGINAL STEAM + 100% */}
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={videoProps.features?.[0]?.topText || ''}
+                  onChange={(e) =>
+                    updateFeature(0, { topText: e.target.value.toUpperCase() })
+                  }
+                  placeholder="ORIGINAL STEAM"
+                  className="flex-1 px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                />
+                <input
+                  type="text"
+                  value={videoProps.features?.[0]?.mainText || ''}
+                  onChange={(e) =>
+                    updateFeature(0, { mainText: e.target.value.toUpperCase() })
+                  }
+                  placeholder="100%"
+                  className="w-20 px-2 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold text-center placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 shrink-0"
+                />
+              </div>
+
+              {/* Poin 2: BEBAS / ANTRIAN */}
+              {(() => {
+                const lines = String(videoProps.features?.[1]?.mainText || '').split('\n');
+                const line1 = lines[0] || '';
+                const line2 = lines[1] || '';
+                return (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="text"
+                      value={line1}
+                      onChange={(e) => {
+                        const v1 = e.target.value.toUpperCase();
+                        updateFeature(1, { mainText: line2 ? `${v1}\n${line2}` : v1 });
+                      }}
+                      placeholder="BEBAS"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                    />
+                    <input
+                      type="text"
+                      value={line2}
+                      onChange={(e) => {
+                        const v2 = e.target.value.toUpperCase();
+                        updateFeature(1, { mainText: v2 ? `${line1}\n${v2}` : line1 });
+                      }}
+                      placeholder="ANTRIAN"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                    />
+                  </div>
+                );
+              })()}
+
+              {/* Poin 3: FULL DLC */}
+              <input
+                type="text"
+                value={videoProps.features?.[2]?.mainText || ''}
+                onChange={(e) =>
+                  updateFeature(2, { mainText: e.target.value.toUpperCase() })
+                }
+                placeholder="FULL DLC"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+              />
+
+              {/* Poin 4: GARANSI + SEUMUR HIDUP */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  type="text"
+                  value={videoProps.features?.[3]?.mainText || ''}
+                  onChange={(e) =>
+                    updateFeature(3, { mainText: e.target.value.toUpperCase() })
+                  }
+                  placeholder="GARANSI"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                />
+                <input
+                  type="text"
+                  value={videoProps.features?.[3]?.bottomText || ''}
+                  onChange={(e) =>
+                    updateFeature(3, { bottomText: e.target.value.toUpperCase() })
+                  }
+                  placeholder="SEUMUR HIDUP"
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                />
+              </div>
             </div>
 
             {/* Platform Toggles */}
@@ -674,7 +837,11 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                       onClick={() => {
                         setIsScriptCustom(false);
                         setNarrationScript(
-                          buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle)
+                          buildPromoScript(
+                            videoProps.gameTitle,
+                            videoProps.gameSubtitle,
+                            videoProps.features
+                          )
                         );
                       }}
                       className="text-[11px] text-[#e5b85b] hover:underline"
