@@ -8,7 +8,9 @@ import {
   Film,
   Palette,
   RotateCcw,
-  Download
+  Download,
+  Shield,
+  LogOut
 } from 'lucide-react';
 
 const TEMPLATE_TABS = [
@@ -69,7 +71,10 @@ export default function AppHeader({
   onDownloadPoster,
   onDownloadPosterUnder2MB,
   isExporting,
-  exportingMode
+  exportingMode,
+  currentProfile,
+  isAdmin,
+  onLogout
 }) {
   const selectTemplate = (templateId, defaultSlot, fallbackZoom) => {
     setActiveTemplate(templateId);
@@ -77,8 +82,10 @@ export default function AppHeader({
     setZoom(getTemplateFitZoom ? getTemplateFitZoom(templateId) : fallbackZoom);
   };
 
+  const isPosterMode = activeTemplate !== 'video' && activeTemplate !== 'admin';
+
   return (
-    <header className="min-h-[3.5rem] xl:h-14 border-b border-white/[0.08] bg-[#111113]/95 backdrop-blur-md px-4 lg:px-5 py-2 xl:py-0 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-4 gap-y-2 sticky top-0 z-40">
+    <header className="min-h-[3.5rem] xl:h-14 border-b border-white/[0.08] bg-[#111113]/95 backdrop-blur-md px-4 lg:px-5 py-2 xl:py-0 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-40">
       {/* Brand Mark */}
       <div className="flex items-center gap-2.5 shrink-0">
         <div className="w-8 h-8 rounded-lg bg-[#1a1a1e] border border-white/[0.1] flex items-center justify-center shrink-0">
@@ -89,7 +96,7 @@ export default function AppHeader({
             Jago Studio
           </h1>
           <p className="text-[11px] text-zinc-500 hidden 2xl:block mt-0.5">
-            Poster &amp; Video Editor
+            {currentProfile ? `@${currentProfile.username}` : 'Poster & Video Editor'}
           </p>
         </div>
       </div>
@@ -138,12 +145,31 @@ export default function AppHeader({
             <span className="hidden 2xl:inline">Video Promo</span>
             <span className="2xl:hidden">Video</span>
           </button>
+
+          {isAdmin && (
+            <>
+              <div className="h-4 w-px bg-white/[0.08] mx-1 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setActiveTemplate('admin')}
+                title="Admin Dashboard — Member & Role Management"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  activeTemplate === 'admin'
+                    ? 'bg-[#202024] text-zinc-50 shadow-xs'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Shield className={`w-3.5 h-3.5 shrink-0 ${activeTemplate === 'admin' ? 'text-[#e5b85b]' : 'text-zinc-500'}`} />
+                <span>Admin</span>
+              </button>
+            </>
+          )}
         </div>
       </nav>
 
       {/* Actions Toolbar */}
       <div className="flex items-center gap-1.5 shrink-0 ml-auto xl:ml-0">
-        {activeTemplate !== 'video' && (
+        {isPosterMode && (
           <>
             {/* Quick RGB Colors */}
             <button
@@ -194,7 +220,7 @@ export default function AppHeader({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
-            <div className="h-4 w-px bg-white/[0.1] mx-1 hidden sm:block shrink-0" />
+            <div className="h-4 w-px bg-white/[0.1] mx-0.5 hidden sm:block shrink-0" />
 
             {/* Download Under 2MB */}
             <button
@@ -223,6 +249,22 @@ export default function AppHeader({
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
               <span>{exportingMode === 'hd' ? 'Mengekspor...' : 'Download HD'}</span>
+            </button>
+          </>
+        )}
+
+        {/* Account Logout */}
+        {currentProfile && onLogout && (
+          <>
+            <div className="h-4 w-px bg-white/[0.1] mx-0.5 shrink-0" />
+            <button
+              type="button"
+              onClick={onLogout}
+              title={`Keluar dari akun @${currentProfile.username} (${currentProfile.full_name})`}
+              className="flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-[#18181b] hover:bg-red-500/15 text-zinc-400 hover:text-red-300 border border-white/[0.08] hover:border-red-500/30 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              {!isPosterMode && <span>Keluar</span>}
             </button>
           </>
         )}

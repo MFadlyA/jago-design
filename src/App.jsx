@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import Toast from './components/common/Toast';
 import AppHeader from './components/layout/AppHeader';
 import AppSidebar from './components/sidebar/AppSidebar';
 import PosterCanvas from './components/layout/PosterCanvas';
 import VideoStudioWorkspace from './components/video/VideoStudioWorkspace';
+import AuthScreen from './components/auth/AuthScreen';
+import AdminDashboard from './components/admin/AdminDashboard';
 
 import {
   useTemplateState,
   useSlotUpload,
-  usePosterExport
+  usePosterExport,
+  useAuth
 } from './hooks';
 import { getTemplateAspectRatio, getFitZoomForRatio } from './constants/aspectRatios';
 
@@ -26,6 +30,17 @@ export default function App() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  const {
+    profile,
+    isLoading: isAuthLoading,
+    isConfigured: isSupabaseConfigured,
+    isAuthenticated,
+    isAdmin,
+    register,
+    login,
+    logout
+  } = useAuth();
 
   const {
     activeTemplate,
@@ -84,6 +99,38 @@ export default function App() {
     showToast
   });
 
+  const handleLogout = async () => {
+    await logout();
+    if (activeTemplate === 'admin') {
+      setActiveTemplate('template1');
+    }
+    showToast('Anda telah keluar dari akun.');
+  };
+
+  // Loading Session State
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0b] text-zinc-400 flex flex-col items-center justify-center gap-2.5 font-sans">
+        <Loader2 className="w-5 h-5 animate-spin text-[#e5b85b]" />
+        <span className="text-xs">Memuat sesi akun...</span>
+      </div>
+    );
+  }
+
+  // Auth Gate: User must login with an Admin-approved account
+  if (!isAuthenticated) {
+    return (
+      <>
+        <Toast message={toastMessage} />
+        <AuthScreen
+          isConfigured={isSupabaseConfigured}
+          onLogin={login}
+          onRegister={register}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0a0a0b] text-zinc-100 flex flex-col font-sans selection:bg-[#e5b85b] selection:text-zinc-950">
       {/* Hidden File Input */}
@@ -120,70 +167,79 @@ export default function App() {
         onDownloadPosterUnder2MB={handleDownloadPosterUnder2MB}
         isExporting={isExporting}
         exportingMode={exportingMode}
+        currentProfile={profile}
+        isAdmin={isAdmin}
+        onLogout={handleLogout}
       />
 
       {/* Main Studio Workspace */}
-      {activeTemplate === 'video' ? (
+      {activeTemplate === 'admin' && isAdmin ? (
+        <AdminDashboard
+          currentProfile={profile}
+          onBackToStudio={() => setActiveTemplate('template1')}
+          showToast={showToast}
+        />
+      ) : activeTemplate === 'video' ? (
         <VideoStudioWorkspace t2Data={t2Data} showToast={showToast} />
       ) : (
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        {/* Left Control Sidebar */}
-        <AppSidebar
-          activeSidebarTab={activeSidebarTab}
-          setActiveSidebarTab={setActiveSidebarTab}
-          activeTemplate={activeTemplate}
-          selectedSlot={selectedSlot}
-          setSelectedSlot={setSelectedSlot}
-          activeAdjustments={activeAdjustments}
-          triggerSlotUpload={triggerSlotUpload}
-          showToast={showToast}
-          t1Data={t1Data}
-          setT1Data={setT1Data}
-          t2Data={t2Data}
-          setT2Data={setT2Data}
-          t3Data={t3Data}
-          setT3Data={setT3Data}
-          t4Data={t4Data}
-          setT4Data={setT4Data}
-          t5Data={t5Data}
-          setT5Data={setT5Data}
-          getActiveTemplateColors={getActiveTemplateColors}
-          handleUpdateActiveTemplateColors={handleUpdateActiveTemplateColors}
-          handleResetActiveTemplateColors={handleResetActiveTemplateColors}
-          posterTheme={posterTheme}
-          setPosterTheme={setPosterTheme}
-          showParticles={showParticles}
-          setShowParticles={setShowParticles}
-        />
+        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+          {/* Left Control Sidebar */}
+          <AppSidebar
+            activeSidebarTab={activeSidebarTab}
+            setActiveSidebarTab={setActiveSidebarTab}
+            activeTemplate={activeTemplate}
+            selectedSlot={selectedSlot}
+            setSelectedSlot={setSelectedSlot}
+            activeAdjustments={activeAdjustments}
+            triggerSlotUpload={triggerSlotUpload}
+            showToast={showToast}
+            t1Data={t1Data}
+            setT1Data={setT1Data}
+            t2Data={t2Data}
+            setT2Data={setT2Data}
+            t3Data={t3Data}
+            setT3Data={setT3Data}
+            t4Data={t4Data}
+            setT4Data={setT4Data}
+            t5Data={t5Data}
+            setT5Data={setT5Data}
+            getActiveTemplateColors={getActiveTemplateColors}
+            handleUpdateActiveTemplateColors={handleUpdateActiveTemplateColors}
+            handleResetActiveTemplateColors={handleResetActiveTemplateColors}
+            posterTheme={posterTheme}
+            setPosterTheme={setPosterTheme}
+            showParticles={showParticles}
+            setShowParticles={setShowParticles}
+          />
 
-        {/* Scalable Artboard Canvas Workspace */}
-        <PosterCanvas
-          showTips={showTips}
-          setShowTips={setShowTips}
-          zoom={zoom}
-          setZoom={setZoom}
-          activeTemplate={activeTemplate}
-          posterTheme={posterTheme}
-          artboardCssVars={artboardCssVars}
-          t1Data={t1Data}
-          setT1Data={setT1Data}
-          t2Data={t2Data}
-          setT2Data={setT2Data}
-          t3Data={t3Data}
-          setT3Data={setT3Data}
-          t4Data={t4Data}
-          setT4Data={setT4Data}
-          t5Data={t5Data}
-          setT5Data={setT5Data}
-          posterRef={posterRef}
-          activePrimaryDerived={activePrimaryDerived}
-          currentColors={currentColors}
-          showParticles={showParticles}
-          triggerSlotUpload={triggerSlotUpload}
-          selectedSlot={selectedSlot}
-          setSelectedSlot={setSelectedSlot}
-        />
-      </div>
+          {/* Scalable Artboard Canvas Workspace */}
+          <PosterCanvas
+            showTips={showTips}
+            setShowTips={setShowTips}
+            zoom={zoom}
+            setZoom={setZoom}
+            activeTemplate={activeTemplate}
+            posterTheme={posterTheme}
+            artboardCssVars={artboardCssVars}
+            t1Data={t1Data}
+            setT1Data={setT1Data}
+            t2Data={t2Data}
+            setT2Data={setT2Data}
+            t3Data={t3Data}
+            setT3Data={setT3Data}
+            t4Data={t4Data}
+            setT4Data={setT4Data}
+            t5Data={t5Data}
+            setT5Data={setT5Data}
+            posterRef={posterRef}
+            activePrimaryDerived={activePrimaryDerived}
+            currentColors={currentColors}
+            showParticles={showParticles}
+            triggerSlotUpload={triggerSlotUpload}
+            selectedSlot={selectedSlot}
+            setSelectedSlot={setSelectedSlot}
+          />
+        </div>
       )}
     </div>
   );
