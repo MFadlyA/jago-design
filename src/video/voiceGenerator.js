@@ -1,4 +1,5 @@
 import { masterAudioFileInBrowser } from './videoExporter';
+import { requestStudioVoice } from '../lib/studioVoice';
 
 export const VOICE_OPTIONS = [
   { id: 'Charon', edgeId: 'id-ID-ArdiNeural', label: 'Pria — Bulat & Berwibawa', gender: 'male' },
@@ -52,14 +53,16 @@ function base64ToUint8Array(base64) {
  * Generate expressive Indonesian Voiceover directly from the browser via Gemini 2.5 Flash TTS.
  * Works 100% on static hosting (Cloudflare Workers Static Assets, Cloudflare Pages, localhost).
  */
-async function generateWithGeminiTts(text, voiceId, apiKey) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
+async function generateWithGeminiTts(text, voiceId, apiKey, delivery) {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent';
 
-  const styledPrompt = `Bacakan naskah iklan game Bahasa Indonesia berikut dengan suara penyiar iklan profesional yang bulat, mantap, berwibawa, tempo cepat-enerjik, dan penuh semangat (tanpa menambahkan kata lain):\n\n${text}`;
+  const styledPrompt = delivery
+    ? `Bacakan naskah berikut dalam bahasa Indonesia: ${delivery.direction}. Ikuti isi naskah tanpa menambahkan kata lain.\n\n${text}`
+    : `Bacakan naskah iklan game Bahasa Indonesia berikut dengan suara penyiar iklan profesional yang bulat, mantap, berwibawa, tempo cepat-enerjik, dan penuh semangat (tanpa menambahkan kata lain):\n\n${text}`;
 
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       contents: [{ parts: [{ text: styledPrompt }] }],
       generationConfig: {
@@ -76,8 +79,10 @@ async function generateWithGeminiTts(text, voiceId, apiKey) {
   });
 
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini TTS error (${res.status}): ${errText.slice(0, 180)}`);
+    throw Object.assign(
+      new Error(`Gemini TTS gagal (${res.status}). Periksa akses API key pribadi Anda.`),
+      { code: 'PERSONAL_GEMINI_ERROR' },
+    );
   }
 
   const json = await res.json();
@@ -101,15 +106,15 @@ async function generateWithGeminiTts(text, voiceId, apiKey) {
 /**
  * Try /api/tts backend if deployed on Cloudflare Pages Functions.
  */
-async function generateWithBackendApi(text, edgeVoiceId) {
+async function generateWithBackendApi(text, edgeVoiceId, delivery) {
   const res = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       text,
       voice: edgeVoiceId || 'id-ID-ArdiNeural',
-      rate: '+20%',
-      pitch: edgeVoiceId === 'id-ID-ArdiNeural' ? '-1Hz' : '+0Hz',
+      rate: delivery?.rate ?? '+20%',
+      pitch: delivery?.pitch ?? (edgeVoiceId === 'id-ID-ArdiNeural' ? '-1Hz' : '+0Hz'),
     }),
   });
 
@@ -127,23 +132,30 @@ async function generateWithBackendApi(text, edgeVoiceId) {
 
 /**
  * Main Voiceover generator:
- * 1. If Gemini API Key is present -> uses Gemini 2.5 Flash Studio TTS directly in browser (best quality, works on any static host).
- * 2. Otherwise -> tries /api/tts backend.
+ * 1. Use the shared Gemini key through the authenticated Supabase Edge Function.
+ * 2. Without a configured shared key, use the existing personal key or /api/tts.
  * 3. Applies Broadcast Studio Mastering (EQ + Compressor) to the result.
  */
-export async function generateDynamicVoiceover({ text, voiceOption, apiKey }) {
+export async function generateDynamicVoiceover({ text, voiceOption, apiKey, delivery, template = 'classic' }) {
   const effectiveKey = (apiKey || import.meta.env.VITE_GEMINI_API_KEY || '').trim();
   const selected = VOICE_OPTIONS.find((v) => v.id === voiceOption) || VOICE_OPTIONS[0];
 
   let rawBlob;
-  let engine = 'gemini';
+  let engine;
 
-  if (effectiveKey) {
-    rawBlob = await generateWithGeminiTts(text, selected.id, effectiveKey);
+  try {
+    rawBlob = await requestStudioVoice({ action: 'generate', text, voice: selected.id, template });
+    engine = 'Gemini VO Bersama';
+  } catch (error) {
+    if (!['VOICE_KEY_NOT_CONFIGURED', 'VOICE_FUNCTION_NOT_DEPLOYED'].includes(error.code)) throw error;
+  }
+
+  if (!rawBlob && effectiveKey) {
+    rawBlob = await generateWithGeminiTts(text, selected.id, effectiveKey, delivery);
     engine = 'Gemini AI Voice';
-  } else {
+  } else if (!rawBlob) {
     try {
-      rawBlob = await generateWithBackendApi(text, selected.edgeId);
+      rawBlob = await generateWithBackendApi(text, selected.edgeId, delivery);
       engine = 'Edge Neural';
     } catch {
       const err = new Error('NEED_GEMINI_KEY');

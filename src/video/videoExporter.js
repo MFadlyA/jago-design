@@ -1,5 +1,7 @@
 import { renderMediaOnWeb, canRenderMediaOnWeb } from '@remotion/web-renderer';
-import JagoPromoVideo, { PROMO_DURATION, DEFAULT_VIDEO_PROPS } from './JagoPromoVideo';
+import { PROMO_DURATION, DEFAULT_VIDEO_PROPS } from './JagoPromoVideo';
+import PromoVideo from './PromoVideo';
+import { CLASSIC_VIDEO_TEMPLATE } from './videoTemplates';
 import { loadImageElement } from './posterAnalyzer';
 
 function easeOutBack(t) {
@@ -1046,7 +1048,7 @@ export async function exportPromoVideoInBrowser(props, onProgress, durationInFra
 
 /**
  * Official Remotion Web Renderer (@remotion/web-renderer):
- * Renders the EXACT <JagoPromoVideo /> React/SVG/CSS component frame-by-frame
+ * Renders the same promo composition as the studio preview frame-by-frame
  * directly in the browser into a 1080x1920 MP4 (or WebM) with ZERO screen recording!
  */
 export async function renderExactPromoMp4OnWeb({
@@ -1057,7 +1059,7 @@ export async function renderExactPromoMp4OnWeb({
   const totalFrames = Math.max(PROMO_DURATION, durationInFrames || PROMO_DURATION);
   const composition = {
     id: 'JagoPromo',
-    component: JagoPromoVideo,
+    component: PromoVideo,
     durationInFrames: totalFrames,
     fps: 30,
     width: 1080,
@@ -1092,6 +1094,9 @@ export async function renderExactPromoMp4OnWeb({
     }
   } catch (checkErr) {
     if (checkErr?.message === 'WEBCODECS_UNSUPPORTED') {
+      if (props.videoTemplate && props.videoTemplate !== CLASSIC_VIDEO_TEMPLATE) {
+        throw new Error('Browser ini belum mendukung ekspor template ini. Gunakan Chrome atau Edge terbaru.');
+      }
       return await exportPromoVideoInBrowser(props, onProgress, totalFrames);
     }
   }

@@ -13,6 +13,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
+import AdminVoiceKeySettings from './AdminVoiceKeySettings';
 
 const STATUS_META = {
   pending: {
@@ -244,6 +245,8 @@ export default function AdminDashboard({ currentProfile, onBackToStudio, showToa
             </div>
           </div>
         </div>
+
+        <AdminVoiceKeySettings showToast={showToast} />
 
         {/* Search & Filter Toolbar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

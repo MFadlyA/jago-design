@@ -14,10 +14,21 @@ import {
 import SaveTextButton from '../common/SaveTextButton';
 import { collectStudioText } from '../../utils/studioText';
 import { useSharedTemplateState } from '../../hooks/useSharedTemplateState';
-import JagoPromoVideo, {
+import ShopeeGuideControls from './ShopeeGuideControls';
+import PromoVideo from '../../video/PromoVideo';
+import {
   PROMO_DURATION,
   DEFAULT_VIDEO_PROPS,
 } from '../../video/JagoPromoVideo';
+import {
+  CLASSIC_VIDEO_TEMPLATE,
+  DEFAULT_PURCHASE_TEXT,
+  DEFAULT_VIDEO_SCRIPTS,
+  SHOPEE_MIN_DURATION,
+  SHOPEE_VIDEO_TEMPLATE,
+  VIDEO_TEMPLATES,
+  buildPurchaseScript,
+} from '../../video/videoTemplates';
 import {
   fileToDataUrl,
   extractPosterAssets,
@@ -61,19 +72,20 @@ function buildPromoScript(gameTitle, gameSubtitle, features = DEFAULT_VIDEO_PROP
   return `Game PC resmi original, ready stock! ${fullTitle}! ${featureSentence}. Proses cepat tanpa ribet hanya di Jago Games!`;
 }
 
-const INITIAL_STUDIO_PROPS = {
+const INITIAL_PROMO_PROPS = {
   ...DEFAULT_VIDEO_PROPS,
   gameTitle: '',
   gameSubtitle: '',
-  narrationScript: null,
 };
+const INITIAL_STUDIO_PROPS = { ...INITIAL_PROMO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_VIDEO_SCRIPTS };
 
 export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onSaveText, textLoadError }) {
   const [videoProps, setVideoProps, revision] = useSharedTemplateState('video', INITIAL_STUDIO_PROPS, savedText);
+  const [templateId, setTemplateId] = useState(CLASSIC_VIDEO_TEMPLATE);
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
   const [uploadedPosterRaw, setUploadedPosterRaw] = useState(null);
   const [hasPosterReady, setHasPosterReady] = useState(false);
-  const [hasVoiceReady, setHasVoiceReady] = useState(false);
+  const [voiceTracks, setVoiceTracks] = useState({});
   const [geminiApiKey, setGeminiApiKey] = useState(
     () => localStorage.getItem('jago_gemini_key') || ''
   );
@@ -81,19 +93,46 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
-  const [durationInFrames, setDurationInFrames] = useState(PROMO_DURATION);
-  const [voiceLabel, setVoiceLabel] = useState('Belum ada VO (Generate / Upload)');
-  const [selectedVoice, setSelectedVoice] = useState('Charon');
+  const [voiceSelections, setVoiceSelections] = useState({});
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
-  const isScriptCustom = videoProps.narrationScript !== null;
-  const narrationScript = videoProps.narrationScript
-    ?? buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle, videoProps.features);
+  const selectedTemplate = VIDEO_TEMPLATES.find(({ id }) => id === templateId);
+  const isClassic = templateId === CLASSIC_VIDEO_TEMPLATE;
+  const isPurchaseGuide = templateId === SHOPEE_VIDEO_TEMPLATE;
+  const selectedVoice = voiceSelections[templateId] ?? selectedTemplate.voiceId;
+  const minimumDuration = isPurchaseGuide ? SHOPEE_MIN_DURATION : PROMO_DURATION;
+  const { scriptField, buildScript, delivery } = selectedTemplate;
+  const isScriptCustom = videoProps[scriptField] !== null;
+  const fullGameTitle = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ').trim();
+  const narrationScript = videoProps[scriptField] ?? (isPurchaseGuide
+    ? buildPurchaseScript(fullGameTitle, videoProps.shopName, videoProps.purchaseSteps, videoProps.purchaseCta)
+    : isClassic
+      ? buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle, videoProps.features)
+      : buildScript({
+        title: fullGameTitle || 'game favoritmu',
+        features: videoProps.features.map(formatFeatureForScript).filter(Boolean),
+      }));
+  const storedVoiceTrack = voiceTracks[templateId];
+  const generatedFor = storedVoiceTrack?.generatedFor;
+  const needsNewVoice = !isClassic && generatedFor
+    && (generatedFor.text !== narrationScript.trim() || generatedFor.voice !== selectedVoice);
+  const voiceTrack = needsNewVoice ? undefined : storedVoiceTrack;
+  const durationInFrames = Math.max(minimumDuration, voiceTrack?.durationInFrames ?? 0);
+  const renderProps = {
+    ...videoProps,
+    videoTemplate: templateId,
+    narrationUrl: voiceTrack?.url ?? (isClassic ? videoProps.narrationUrl : null),
+  };
   const saveVideoText = () => onSaveText(collectStudioText('video', videoProps), revision);
 
   // 3 Checklist Wajib sebelum bisa Render & Download MP4
   const isPosterChecked = hasPosterReady;
-  const isDetailsChecked = videoProps.gameTitle.trim().length > 0;
-  const isAudioChecked = hasVoiceReady;
+  const guideFields = [
+    videoProps.shopName, videoProps.purchaseHeadline, videoProps.purchaseCta,
+    ...videoProps.purchaseSteps.flatMap(({ title, detail }) => [title, detail])
+  ];
+  const isDetailsChecked = videoProps.gameTitle.trim().length > 0
+    && (!isPurchaseGuide || guideFields.every((field) => field.trim()));
+  const isAudioChecked = Boolean(voiceTrack);
   const isReadyToRender = isPosterChecked && isDetailsChecked && isAudioChecked;
 
   const posterInputRef = useRef(null);
@@ -101,6 +140,42 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
 
   const updateProp = (key, value) => {
     setVideoProps((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updatePurchaseStep = (index, field, value) => {
+    setVideoProps((prev) => ({
+      ...prev,
+      purchaseSteps: prev.purchaseSteps.map((step, stepIndex) =>
+        stepIndex === index ? { ...step, [field]: value } : step
+      ),
+    }));
+  };
+
+  const setVoiceTrack = (url, label, durationSec, generatedFor) => {
+    const frames = durationSec ? Math.ceil((durationSec + 0.8) * 30) : durationInFrames;
+    setVoiceTracks((current) => ({
+      ...current,
+      [templateId]: { url, label, durationInFrames: frames, generatedFor },
+    }));
+    return Math.max(minimumDuration, frames);
+  };
+
+  const resetVideo = () => {
+    setVideoProps((current) => ({
+      ...current,
+      ...(isPurchaseGuide ? {
+        ...DEFAULT_PURCHASE_TEXT,
+        gameTitle: '',
+        gameSubtitle: '',
+        artworkUrl: DEFAULT_VIDEO_PROPS.artworkUrl,
+        logoUrl: DEFAULT_VIDEO_PROPS.logoUrl,
+      } : INITIAL_PROMO_PROPS),
+      [scriptField]: null,
+    }));
+    setUploadedPosterRaw(null);
+    setHasPosterReady(false);
+    setVoiceTracks((current) => ({ ...current, [templateId]: undefined }));
+    showToast('Template video dikembalikan ke awal');
   };
 
   const updateFeature = (index, patch) => {
@@ -169,17 +244,19 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
 
     setVideoProps((prev) => ({
       ...prev,
-      badgeTop: t2Data.topPlaque || prev.badgeTop,
-      headline: t2Data.mainTitle || prev.headline,
-      readyStockLine1: t2Data.ribbonLine1 || 'READY',
-      readyStockLine2: t2Data.ribbonLine2 || 'STOCK',
+      ...(!isPurchaseGuide && {
+        badgeTop: t2Data.topPlaque || prev.badgeTop,
+        headline: t2Data.mainTitle || prev.headline,
+        readyStockLine1: t2Data.ribbonLine1 || 'READY',
+        readyStockLine2: t2Data.ribbonLine2 || 'STOCK',
+        genre: (t2Data.gameSubtitle || prev.genre).toUpperCase(),
+        platforms: activePlats.length > 0 ? activePlats : prev.platforms,
+        ctaText: t2Data.bannerText || prev.ctaText,
+      }),
       gameTitle: mainTitle.toUpperCase(),
       gameSubtitle: subTitle.toUpperCase(),
-      genre: (t2Data.gameSubtitle || prev.genre).toUpperCase(),
       artworkUrl: t2Data.gameCover || prev.artworkUrl,
       logoUrl: t2Data.logoCustom || prev.logoUrl,
-      platforms: activePlats.length > 0 ? activePlats : prev.platforms,
-      ctaText: t2Data.bannerText || prev.ctaText,
     }));
     setHasPosterReady(true);
     showToast('Data & artwork ditarik dari Single Showcase!');
@@ -201,22 +278,27 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
         text,
         voiceOption: selectedVoice,
         apiKey: geminiApiKey,
+        delivery,
+        template: templateId,
       });
 
       // Otomatis sesuaikan durasi video agar VO selesai tuntas + 0.8 detik jeda penutup
-      const syncedFrames = Math.max(PROMO_DURATION, Math.ceil((durationSec + 0.8) * 30));
-      setDurationInFrames(syncedFrames);
-      updateProp('narrationUrl', audioUrl);
-      updateProp('enableNarration', true);
-      setHasVoiceReady(true);
-
       const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ') || 'Game';
-      setVoiceLabel(`${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`);
+      const syncedFrames = setVoiceTrack(
+        audioUrl,
+        `${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`,
+        durationSec,
+        { text, voice: selectedVoice }
+      );
+      updateProp('enableNarration', true);
       showToast(`VO "${titleTag}" siap! Durasi video otomatis disesuaikan ke ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       if (err?.code === 'NEED_GEMINI_KEY') {
         setNeedsKeyHint(true);
-        showToast('Masukkan Gemini API Key (gratis) di bagian Audio untuk Generate VO!');
+        showToast('Minta admin mengatur API key bersama, atau gunakan API key pribadi di bagian Audio.');
+      } else if (err?.code === 'PERSONAL_GEMINI_ERROR') {
+        setNeedsKeyHint(true);
+        showToast(err.message);
       } else {
         console.error('Auto VO generation failed:', err);
         showToast(err?.message || 'Gagal generate VO. Cek API Key Gemini Anda.');
@@ -235,19 +317,13 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
     setIsMasteringVoice(true);
     try {
       const { url: masteredUrl, durationSec } = await masterAudioFileInBrowser(file);
-      const syncedFrames = Math.max(PROMO_DURATION, Math.ceil((durationSec + 0.8) * 30));
-      setDurationInFrames(syncedFrames);
-      updateProp('narrationUrl', masteredUrl);
+      const syncedFrames = setVoiceTrack(masteredUrl, `${file.name} (${durationSec.toFixed(1)}d)`, durationSec);
       updateProp('enableNarration', true);
-      setHasVoiceReady(true);
-      setVoiceLabel(`${file.name} (${durationSec.toFixed(1)}d)`);
       showToast(`Voiceover di-mastering! Durasi video otomatis jadi ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       console.error(err);
       const fallbackUrl = URL.createObjectURL(file);
-      updateProp('narrationUrl', fallbackUrl);
-      setHasVoiceReady(true);
-      setVoiceLabel(file.name);
+      setVoiceTrack(fallbackUrl, file.name);
       showToast('Voiceover dipasang!');
     } finally {
       setIsMasteringVoice(false);
@@ -273,7 +349,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
     a.href = url;
-    a.download = `jago-promo-${slug || 'video'}.${ext}`;
+    const prefix = templateId === CLASSIC_VIDEO_TEMPLATE ? 'jago-promo' : `jago-${templateId}`;
+    a.download = `${prefix}-${slug || 'video'}.${ext}`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -293,14 +370,14 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
 
     try {
       const { blob, ext } = await renderExactPromoMp4OnWeb({
-        props: videoProps,
+        props: renderProps,
         durationInFrames,
         onProgress: (pct) => {
           setExportProgress(pct);
         },
       });
       triggerBlobDownload(blob, ext);
-      showToast(`Video MP4 berhasil didownload (.${ext.toUpperCase()})!`);
+      showToast(`Video ${ext.toUpperCase()} berhasil diunduh!`);
     } catch (err) {
       console.error('Remotion web render error:', err);
       showToast(err?.message || 'Gagal merender video. Gunakan Chrome/Edge terbaru.');
@@ -343,15 +420,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
             <SaveTextButton onSave={saveVideoText} disabled={textLoadError} showToast={showToast} />
             <button
               type="button"
-              onClick={() => {
-                setVideoProps(INITIAL_STUDIO_PROPS);
-                setDurationInFrames(PROMO_DURATION);
-                setUploadedPosterRaw(null);
-                setHasPosterReady(false);
-                setHasVoiceReady(false);
-                setVoiceLabel('Belum ada VO (Generate / Upload)');
-                showToast('Template video dikembalikan ke awal');
-              }}
+              onClick={resetVideo}
               title="Reset ke pengaturan awal"
               className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
             >
@@ -361,6 +430,22 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
         </div>
 
         <div className="p-4 space-y-5 flex-1 overflow-y-auto">
+          <div className="space-y-1.5">
+            <label htmlFor="video-template" className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              Template Video
+            </label>
+            <select
+              id="video-template"
+              value={templateId}
+              onChange={(event) => setTemplateId(event.target.value)}
+              disabled={isExportingVideo || isGeneratingVoice || isMasteringVoice}
+              className="w-full rounded-lg border border-white/[0.12] bg-[#18181b] px-3 py-2 text-xs font-semibold text-zinc-100 focus:border-[#e5b85b]/60 focus:outline-none disabled:opacity-60"
+            >
+              {VIDEO_TEMPLATES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+            <p className="text-[11px] text-zinc-500">{selectedTemplate.description}</p>
+          </div>
+
           {/* 1. UPLOAD POSTER GAME */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -500,176 +585,182 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <span className="text-[11px] text-zinc-400 block mb-1">Genre</span>
-                <input
-                  type="text"
-                  value={videoProps.genre}
-                  onChange={(e) => updateProp('genre', e.target.value.toUpperCase())}
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
-                />
-              </div>
-              <div>
-                <span className="text-[11px] text-zinc-400 block mb-1">Plat Atas</span>
-                <input
-                  type="text"
-                  value={videoProps.badgeTop}
-                  onChange={(e) => updateProp('badgeTop', e.target.value.toUpperCase())}
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
-                />
-              </div>
-            </div>
+            {isPurchaseGuide ? (
+              <ShopeeGuideControls videoProps={videoProps} updateProp={updateProp} updateStep={updatePurchaseStep} />
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[11px] text-zinc-400 block mb-1">Genre</span>
+                    <input
+                      type="text"
+                      value={videoProps.genre}
+                      onChange={(e) => updateProp('genre', e.target.value.toUpperCase())}
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-zinc-400 block mb-1">Plat Atas</span>
+                    <input
+                      type="text"
+                      value={videoProps.badgeTop}
+                      onChange={(e) => updateProp('badgeTop', e.target.value.toUpperCase())}
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
+                    />
+                  </div>
+                </div>
 
-            <div>
-              <span className="text-[11px] text-zinc-400 block mb-1">Headline Atas</span>
-              <input
-                type="text"
-                value={videoProps.headline}
-                onChange={(e) => updateProp('headline', e.target.value.toUpperCase())}
-                placeholder="GAME RESMI ORIGINAL"
-                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
-              />
-            </div>
+                <div>
+                  <span className="text-[11px] text-zinc-400 block mb-1">Headline Atas</span>
+                  <input
+                    type="text"
+                    value={videoProps.headline}
+                    onChange={(e) => updateProp('headline', e.target.value.toUpperCase())}
+                    placeholder="GAME RESMI ORIGINAL"
+                    className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 font-semibold placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                  />
+                </div>
 
-            <div>
-              <span className="text-[11px] text-zinc-400 block mb-1">CTA Banner Bawah</span>
-              <input
-                type="text"
-                value={videoProps.ctaText}
-                onChange={(e) => updateProp('ctaText', e.target.value.toUpperCase())}
-                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
-              />
-            </div>
+                <div>
+                  <span className="text-[11px] text-zinc-400 block mb-1">CTA Banner Bawah</span>
+                  <input
+                    type="text"
+                    value={videoProps.ctaText}
+                    onChange={(e) => updateProp('ctaText', e.target.value.toUpperCase())}
+                    className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
+                  />
+                </div>
 
-            {/* 4 Poin Keunggulan (Editable Feature Pills) */}
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-zinc-400">4 Poin Keunggulan</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const resetFeatures = cloneDefaultFeatures();
-                    updateProp('features', resetFeatures);
-                    showToast('4 poin keunggulan dikembalikan ke default');
-                  }}
-                  className="text-[11px] text-zinc-500 hover:text-[#e5b85b] transition-colors"
-                >
-                  Reset Poin
-                </button>
-              </div>
+                {/* 4 Poin Keunggulan (Editable Feature Pills) */}
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-zinc-400">4 Poin Keunggulan</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const resetFeatures = cloneDefaultFeatures();
+                        updateProp('features', resetFeatures);
+                        showToast('4 poin keunggulan dikembalikan ke default');
+                      }}
+                      className="text-[11px] text-zinc-500 hover:text-[#e5b85b] transition-colors"
+                    >
+                      Reset Poin
+                    </button>
+                  </div>
 
-              {/* Poin 1: ORIGINAL STEAM + 100% */}
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={videoProps.features?.[0]?.topText || ''}
-                  onChange={(e) =>
-                    updateFeature(0, { topText: e.target.value.toUpperCase() })
-                  }
-                  placeholder="ORIGINAL STEAM"
-                  className="flex-1 px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
-                />
-                <input
-                  type="text"
-                  value={videoProps.features?.[0]?.mainText || ''}
-                  onChange={(e) =>
-                    updateFeature(0, { mainText: e.target.value.toUpperCase() })
-                  }
-                  placeholder="100%"
-                  className="w-20 px-2 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold text-center placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 shrink-0"
-                />
-              </div>
+                  {/* Poin 1: ORIGINAL STEAM + 100% */}
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={videoProps.features?.[0]?.topText || ''}
+                      onChange={(e) =>
+                        updateFeature(0, { topText: e.target.value.toUpperCase() })
+                      }
+                      placeholder="ORIGINAL STEAM"
+                      className="flex-1 px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                    />
+                    <input
+                      type="text"
+                      value={videoProps.features?.[0]?.mainText || ''}
+                      onChange={(e) =>
+                        updateFeature(0, { mainText: e.target.value.toUpperCase() })
+                      }
+                      placeholder="100%"
+                      className="w-20 px-2 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-[#e5b85b] font-semibold text-center placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 shrink-0"
+                    />
+                  </div>
 
-              {/* Poin 2: BEBAS / ANTRIAN */}
-              {(() => {
-                const lines = String(videoProps.features?.[1]?.mainText || '').split('\n');
-                const line1 = lines[0] || '';
-                const line2 = lines[1] || '';
-                return (
+                  {/* Poin 2: BEBAS / ANTRIAN */}
+                  {(() => {
+                    const lines = String(videoProps.features?.[1]?.mainText || '').split('\n');
+                    const line1 = lines[0] || '';
+                    const line2 = lines[1] || '';
+                    return (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={line1}
+                          onChange={(e) => {
+                            const v1 = e.target.value.toUpperCase();
+                            updateFeature(1, { mainText: line2 ? `${v1}\n${line2}` : v1 });
+                          }}
+                          placeholder="BEBAS"
+                          className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                        />
+                        <input
+                          type="text"
+                          value={line2}
+                          onChange={(e) => {
+                            const v2 = e.target.value.toUpperCase();
+                            updateFeature(1, { mainText: v2 ? `${line1}\n${v2}` : line1 });
+                          }}
+                          placeholder="ANTRIAN"
+                          className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                        />
+                      </div>
+                    );
+                  })()}
+
+                  {/* Poin 3: FULL DLC */}
+                  <input
+                    type="text"
+                    value={videoProps.features?.[2]?.mainText || ''}
+                    onChange={(e) =>
+                      updateFeature(2, { mainText: e.target.value.toUpperCase() })
+                    }
+                    placeholder="FULL DLC"
+                    className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
+                  />
+
+                  {/* Poin 4: GARANSI + SEUMUR HIDUP */}
                   <div className="grid grid-cols-2 gap-1.5">
                     <input
                       type="text"
-                      value={line1}
-                      onChange={(e) => {
-                        const v1 = e.target.value.toUpperCase();
-                        updateFeature(1, { mainText: line2 ? `${v1}\n${line2}` : v1 });
-                      }}
-                      placeholder="BEBAS"
+                      value={videoProps.features?.[3]?.mainText || ''}
+                      onChange={(e) =>
+                        updateFeature(3, { mainText: e.target.value.toUpperCase() })
+                      }
+                      placeholder="GARANSI"
                       className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
                     />
                     <input
                       type="text"
-                      value={line2}
-                      onChange={(e) => {
-                        const v2 = e.target.value.toUpperCase();
-                        updateFeature(1, { mainText: v2 ? `${line1}\n${v2}` : line1 });
-                      }}
-                      placeholder="ANTRIAN"
+                      value={videoProps.features?.[3]?.bottomText || ''}
+                      onChange={(e) =>
+                        updateFeature(3, { bottomText: e.target.value.toUpperCase() })
+                      }
+                      placeholder="SEUMUR HIDUP"
                       className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
                     />
                   </div>
-                );
-              })()}
+                </div>
 
-              {/* Poin 3: FULL DLC */}
-              <input
-                type="text"
-                value={videoProps.features?.[2]?.mainText || ''}
-                onChange={(e) =>
-                  updateFeature(2, { mainText: e.target.value.toUpperCase() })
-                }
-                placeholder="FULL DLC"
-                className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
-              />
-
-              {/* Poin 4: GARANSI + SEUMUR HIDUP */}
-              <div className="grid grid-cols-2 gap-1.5">
-                <input
-                  type="text"
-                  value={videoProps.features?.[3]?.mainText || ''}
-                  onChange={(e) =>
-                    updateFeature(3, { mainText: e.target.value.toUpperCase() })
-                  }
-                  placeholder="GARANSI"
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
-                />
-                <input
-                  type="text"
-                  value={videoProps.features?.[3]?.bottomText || ''}
-                  onChange={(e) =>
-                    updateFeature(3, { bottomText: e.target.value.toUpperCase() })
-                  }
-                  placeholder="SEUMUR HIDUP"
-                  className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60"
-                />
+                {/* Platform Toggles */}
+                <div>
+                  <span className="text-[11px] text-zinc-400 block mb-1.5">Platform Aktif</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALL_PLATFORMS.map((plat) => {
+                      const active = videoProps.platforms.includes(plat);
+                      return (
+                        <button
+                          key={plat}
+                          type="button"
+                          onClick={() => togglePlatform(plat)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors flex items-center gap-1 ${
+                            active
+                              ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-[#f2d089]'
+                              : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
+                          }`}
+                        >
+                          {active && <Check className="w-3 h-3" />}
+                          {plat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* Platform Toggles */}
-            <div>
-              <span className="text-[11px] text-zinc-400 block mb-1.5">Platform Aktif</span>
-              <div className="flex flex-wrap gap-1.5">
-                {ALL_PLATFORMS.map((plat) => {
-                  const active = videoProps.platforms.includes(plat);
-                  return (
-                    <button
-                      key={plat}
-                      type="button"
-                      onClick={() => togglePlatform(plat)}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors flex items-center gap-1 ${
-                        active
-                          ? 'bg-[#e5b85b]/12 border-[#e5b85b]/45 text-[#f2d089]'
-                          : 'bg-[#161619] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
-                      }`}
-                    >
-                      {active && <Check className="w-3 h-3" />}
-                      {plat}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            )}
           </section>
 
           {/* 3. AUDIO, BGM, SFX & VOICEOVER */}
@@ -753,7 +844,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
             <div className="p-3 rounded-xl bg-[#161619] border border-white/[0.08] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-zinc-300 font-medium truncate">
-                  {voiceLabel}
+                  {needsNewVoice ? 'Naskah atau suara berubah. Buat VO lagi.' : (voiceTrack?.label ?? 'Belum ada VO (Generate / Upload)')}
                 </span>
                 <span className="text-[10px] font-mono text-zinc-500 shrink-0">
                   EQ Studio
@@ -766,7 +857,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => setSelectedVoice(v.id)}
+                    onClick={() => setVoiceSelections((current) => ({ ...current, [templateId]: v.id }))}
                     className={`py-1.5 px-2.5 rounded-md text-[11px] font-medium text-left flex items-center justify-between transition-colors ${
                       selectedVoice === v.id
                         ? 'bg-[#202024] text-zinc-100'
@@ -780,11 +871,11 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
               </div>
 
               {/* Inline Gemini API Key Box */}
-              {(needsKeyHint || !geminiApiKey.trim()) && !import.meta.env.VITE_GEMINI_API_KEY && (
+              {needsKeyHint && !import.meta.env.VITE_GEMINI_API_KEY && (
                 <div className="p-2.5 rounded-lg bg-[#1d1a14] border border-[#e5b85b]/30 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-medium text-zinc-200">
-                      Gemini API Key (untuk Generate VO)
+                      Gemini API Key Pribadi (Opsional)
                     </span>
                     <a
                       href="https://aistudio.google.com/apikey"
@@ -798,10 +889,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                   <input
                     type="password"
                     value={geminiApiKey}
-                    onChange={(e) => {
-                      handleSaveApiKey(e.target.value);
-                      if (e.target.value.trim()) setNeedsKeyHint(false);
-                    }}
+                    onChange={(e) => handleSaveApiKey(e.target.value)}
                     placeholder="Tempel AIzaSy... (tersimpan lokal di browser)"
                     className="w-full px-2.5 py-1.5 rounded-md bg-[#0b0b0d] border border-white/[0.1] text-[11px] text-zinc-100 focus:outline-none focus:border-[#e5b85b]/60"
                   />
@@ -815,17 +903,17 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                   {isScriptCustom && (
                     <button
                       type="button"
-                      onClick={() => updateProp('narrationScript', null)}
+                      onClick={() => updateProp(scriptField, null)}
                       className="text-[11px] text-[#e5b85b] hover:underline"
                     >
-                      Sinkronkan Judul
+                      {isPurchaseGuide ? 'Sinkronkan Langkah' : 'Sinkronkan Judul'}
                     </button>
                   )}
                 </div>
                 <textarea
                   rows={3}
                   value={narrationScript}
-                  onChange={(e) => updateProp('narrationScript', e.target.value)}
+                  onChange={(e) => updateProp(scriptField, e.target.value)}
                   className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-[11px] text-zinc-200 leading-relaxed focus:outline-none focus:border-[#e5b85b]/60 resize-none"
                 />
               </div>
@@ -957,8 +1045,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
           }}
         >
           <Player
-            component={JagoPromoVideo}
-            inputProps={videoProps}
+            key={templateId}
+            component={PromoVideo}
+            inputProps={renderProps}
             durationInFrames={durationInFrames}
             fps={30}
             compositionWidth={1080}

@@ -1,4 +1,5 @@
 import { MIN_BUNDLE_GAMES, MAX_BUNDLE_GAMES } from '../constants/templateDefaults';
+import { VIDEO_SCRIPT_FIELDS } from '../video/videoTemplates';
 
 const RIBBON = ['ribbonLine1', 'ribbonLine2'];
 const SHOWCASE = ['topPlaque', 'mainTitle', 'bannerText', ...RIBBON];
@@ -29,8 +30,8 @@ const TEXT_FIELDS = {
     groups: { screenshots: ['title'] }
   },
   video: {
-    fields: ['badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText'],
-    groups: { features: ['topText', 'mainText', 'bottomText'] }
+    fields: ['badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText', 'shopName', 'purchaseHeadline', 'purchaseCta'],
+    groups: { features: ['topText', 'mainText', 'bottomText'], purchaseSteps: ['title', 'detail'] }
   }
 };
 
@@ -48,7 +49,9 @@ export function collectStudioText(template, data) {
   }
   if (template === 'template3') content.qas = data.qas.map((item) => pickText(item, QA));
   if (template === 'showcaseBundle') content.bundleCount = data.bundleCount;
-  if (template === 'video') content.narrationScript = data.narrationScript ?? null;
+  if (template === 'video') {
+    for (const script of VIDEO_SCRIPT_FIELDS) content[script] = data[script] ?? null;
+  }
   return content;
 }
 
@@ -78,8 +81,10 @@ export function restoreStudioText(template, defaults, content) {
     && content.bundleCount >= MIN_BUNDLE_GAMES && content.bundleCount <= MAX_BUNDLE_GAMES) {
     restored.bundleCount = content.bundleCount;
   }
-  if (template === 'video' && (content.narrationScript === null || typeof content.narrationScript === 'string')) {
-    restored.narrationScript = content.narrationScript;
+  if (template === 'video') {
+    for (const script of VIDEO_SCRIPT_FIELDS) {
+      if (content[script] === null || typeof content[script] === 'string') restored[script] = content[script];
+    }
   }
   return restored;
 }
