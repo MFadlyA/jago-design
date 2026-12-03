@@ -5,7 +5,7 @@
 /**
  * Returns available slot chips options for the currently active template
  */
-export const getTemplateSlotOptions = (activeTemplate) => {
+export const getTemplateSlotOptions = (activeTemplate, bundleCount) => {
   if (activeTemplate === 'template1') {
     return [
       { id: 'p0', template: 't1', type: 'podium', index: 0, label: 'Podium 1' },
@@ -21,8 +21,17 @@ export const getTemplateSlotOptions = (activeTemplate) => {
     ];
   }
   if (activeTemplate === 'template2') {
+    const coverSlots = bundleCount
+      ? Array.from({ length: bundleCount }, (_, index) => ({
+          id: `bundle-cover-${index}`,
+          template: 't2',
+          type: 'bundleCover',
+          index,
+          label: `Game ${index + 1}`
+        }))
+      : [{ id: 'cover', template: 't2', type: 'cover', label: 'Cover Game' }];
     return [
-      { id: 'cover', template: 't2', type: 'cover', label: 'Cover Game' },
+      ...coverSlots,
       { id: 'logo', template: 't2', type: 'logo', label: 'Logo Brand' },
       { id: 'bg', template: 't2', type: 'bgOverlay', label: 'Background' }
     ];
@@ -51,6 +60,15 @@ export const getTemplateSlotOptions = (activeTemplate) => {
   }
   return [];
 };
+
+export function updateBundleGame(setT2Data, index, patch) {
+  setT2Data((current) => ({
+    ...current,
+    bundleGames: current.bundleGames.map((game, gameIndex) =>
+      gameIndex === index ? { ...game, ...patch } : game
+    )
+  }));
+}
 
 /**
  * Returns configuration for fine-tuning the currently selected slot
@@ -165,6 +183,18 @@ export const getSlotAdjustmentConfig = (
 
   // --- TEMPLATE 2 ---
   if (template === 't2') {
+    if (type === 'bundleCover') {
+      const game = t2Data.bundleGames?.[index];
+      if (!game || index >= t2Data.bundleCount) return null;
+      return {
+        label: `Cover Game (${game.title || index + 1})`,
+        zoom: game.zoom,
+        x: game.x,
+        y: game.y,
+        fit: game.fit,
+        onChange: (patch) => updateBundleGame(setT2Data, index, patch)
+      };
+    }
     if (type === 'cover') {
       return {
         label: `Cover Game (${t2Data.gameTitle})`,
@@ -400,7 +430,9 @@ export const applyImageToTemplateSlot = (
       setT1Data({ ...t1Data, customBgOverlay: imageUrl, bgFit: 'cover' });
     }
   } else if (targetSlot.template === 't2') {
-    if (targetSlot.type === 'cover') {
+    if (targetSlot.type === 'bundleCover' && t2Data.bundleGames?.[targetSlot.index]) {
+      updateBundleGame(setT2Data, targetSlot.index, { image: imageUrl, zoom: 1, x: 0, y: 0, fit: 'contain' });
+    } else if (targetSlot.type === 'cover') {
       setT2Data({
         ...t2Data,
         gameCover: imageUrl,
@@ -410,9 +442,13 @@ export const applyImageToTemplateSlot = (
         coverFit: 'contain'
       });
     } else if (targetSlot.type === 'logo') {
-      setT2Data({ ...t2Data, logoCustom: imageUrl, logoFit: 'contain' });
+      const patch = { logoCustom: imageUrl, logoFit: 'contain' };
+      if (t2Data.bundleCount) setT2Data((current) => ({ ...current, ...patch }));
+      else setT2Data({ ...t2Data, ...patch });
     } else if (targetSlot.type === 'bgOverlay') {
-      setT2Data({ ...t2Data, customBgOverlay: imageUrl, bgFit: 'cover' });
+      const patch = { customBgOverlay: imageUrl, bgFit: 'cover' };
+      if (t2Data.bundleCount) setT2Data((current) => ({ ...current, ...patch }));
+      else setT2Data({ ...t2Data, ...patch });
     }
   } else if (targetSlot.template === 't3') {
     if (targetSlot.type === 'logo') {

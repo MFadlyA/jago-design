@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { INITIAL_TEMPLATE_1, INITIAL_TEMPLATE_2 } from '../constants/templateDefaults';
+import { INITIAL_TEMPLATE_1, INITIAL_TEMPLATE_2, INITIAL_SHOWCASE_BUNDLE } from '../constants/templateDefaults';
 import {
   INITIAL_TEMPLATE_3,
   INITIAL_TEMPLATE_4,
@@ -16,10 +16,14 @@ export function useTemplateState() {
   const [activeTemplate, setActiveTemplate] = useState('template1'); // 'template1' | 'template2' | 'template3' | 'template4' | 'template5'
   const [posterTheme, setPosterTheme] = useState('calm'); // 'calm' | 'classic'
   const [t1Data, setT1Data] = useState(INITIAL_TEMPLATE_1);
-  const [t2Data, setT2Data] = useState(INITIAL_TEMPLATE_2);
+  const [singleShowcase, setSingleShowcase] = useState(INITIAL_TEMPLATE_2);
+  const [bundleShowcase, setBundleShowcase] = useState(INITIAL_SHOWCASE_BUNDLE);
+  const [isBundleShowcase, setIsBundleShowcase] = useState(false);
   const [t3Data, setT3Data] = useState(INITIAL_TEMPLATE_3);
   const [t4Data, setT4Data] = useState(INITIAL_TEMPLATE_4);
   const [t5Data, setT5Data] = useState(INITIAL_TEMPLATE_5);
+  const t2Data = isBundleShowcase ? bundleShowcase : singleShowcase;
+  const setT2Data = isBundleShowcase ? setBundleShowcase : setSingleShowcase;
 
   const getActiveTemplateColors = () => {
     if (activeTemplate === 'template1') return t1Data.colors || DEFAULT_TEMPLATE_COLORS.template1;
@@ -54,7 +58,7 @@ export function useTemplateState() {
 
   const handleResetTemplate = (showToast) => {
     if (activeTemplate === 'template1') setT1Data(INITIAL_TEMPLATE_1);
-    else if (activeTemplate === 'template2') setT2Data(INITIAL_TEMPLATE_2);
+    else if (activeTemplate === 'template2') setT2Data(isBundleShowcase ? INITIAL_SHOWCASE_BUNDLE : INITIAL_TEMPLATE_2);
     else if (activeTemplate === 'template3') setT3Data(INITIAL_TEMPLATE_3);
     else if (activeTemplate === 'template4') setT4Data(INITIAL_TEMPLATE_4);
     else if (activeTemplate === 'template5') setT5Data(INITIAL_TEMPLATE_5);
@@ -76,6 +80,10 @@ export function useTemplateState() {
     setT1Data,
     t2Data,
     setT2Data,
+    singleShowcase,
+    bundleShowcase,
+    isBundleShowcase,
+    setIsBundleShowcase,
     t3Data,
     setT3Data,
     t4Data,

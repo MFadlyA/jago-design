@@ -1,5 +1,6 @@
 import React from 'react';
 import { Upload } from 'lucide-react';
+import ShowcaseBundleGrid from './ShowcaseBundleGrid';
 import {
   JagoGamesCrestLogo,
   ReadyStockRibbon,
@@ -196,6 +197,7 @@ export default function Template2Showcase({
 }) {
   const ratio = t2Data?.aspectRatio || '1:1';
   const cfg = T2_RATIO_CONFIG[ratio] || T2_RATIO_CONFIG['1:1'];
+  const isBundle = Boolean(t2Data.bundleCount);
 
   return (
     <div
@@ -344,52 +346,54 @@ export default function Template2Showcase({
       </div>
 
       {/* ROW 2: SHOWCASE CONTENT */}
-      <div className={`relative z-10 ${cfg.middleWrap}`}>
-        {/* Game Cover Box */}
-        <div className={cfg.leftColClass}>
-          <div
-            className={`${cfg.coverBoxClass} rounded-[4px] bg-[#0c101c] flex flex-col justify-between relative`}
-            style={{
-              border: `2px solid ${t2Data.cardGlowColor}`,
-              boxShadow: `0 0 24px ${t2Data.cardGlowColor}77, 0 0 6px ${t2Data.cardGlowColor}, inset 0 0 12px ${t2Data.cardGlowColor}22`
-            }}
-          >
-            <div className="text-center pt-1 pb-2">
-              <h2
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) =>
-                  setT2Data({ ...t2Data, gameTitle: e.currentTarget.textContent })
-                }
-                className={`font-luxury font-black ${cfg.gameTitleClass} gold-3d-heading tracking-[0.04em] uppercase leading-none outline-none cursor-text`}
-              >
-                {t2Data.gameTitle}
-              </h2>
-              <p
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(e) =>
-                  setT2Data({ ...t2Data, gameSubtitle: e.currentTarget.textContent })
-                }
-                style={{ color: activePrimaryDerived ? activePrimaryDerived.light : undefined }}
-                className={`font-luxury font-semibold ${cfg.gameSubtitleClass} text-amber-200 uppercase outline-none cursor-text`}
-              >
-                {t2Data.gameSubtitle}
-              </p>
-            </div>
-
-            {/* Cover Artwork */}
+      <div className={`relative z-10 ${isBundle ? 'my-3 flex min-h-0 flex-1 flex-col gap-2.5' : cfg.middleWrap}`}>
+        {isBundle ? (
+          <ShowcaseBundleGrid t2Data={t2Data} triggerSlotUpload={triggerSlotUpload} />
+        ) : (
+          <div className={cfg.leftColClass}>
             <div
-              onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
-              className="flex-1 rounded-[2px] overflow-hidden border border-slate-700/80 relative group cursor-pointer bg-slate-950 flex items-center justify-center"
+              className={`${cfg.coverBoxClass} rounded-[4px] bg-[#0c101c] flex flex-col justify-between relative`}
+              style={{
+                border: `2px solid ${t2Data.cardGlowColor}`,
+                boxShadow: `0 0 24px ${t2Data.cardGlowColor}77, 0 0 6px ${t2Data.cardGlowColor}, inset 0 0 12px ${t2Data.cardGlowColor}22`
+              }}
             >
-              {(t2Data.coverFit ?? 'contain') === 'contain' && (
-                <img
-                  src={t2Data.gameCover}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover blur-md opacity-35 scale-110 pointer-events-none"
-                />
+              <div className="text-center pt-1 pb-2">
+                <h2
+                  contentEditable
+                  suppressContentEditableWarning
+                  onBlur={(e) =>
+                    setT2Data({ ...t2Data, gameTitle: e.currentTarget.textContent })
+                  }
+                  className={`font-luxury font-black ${cfg.gameTitleClass} gold-3d-heading tracking-[0.04em] uppercase leading-none outline-none cursor-text`}
+                >
+                  {t2Data.gameTitle}
+                </h2>
+                <p
+                  contentEditable
+                  suppressContentEditableWarning
+                  onBlur={(e) =>
+                    setT2Data({ ...t2Data, gameSubtitle: e.currentTarget.textContent })
+                  }
+                  style={{ color: activePrimaryDerived ? activePrimaryDerived.light : undefined }}
+                  className={`font-luxury font-semibold ${cfg.gameSubtitleClass} text-amber-200 uppercase outline-none cursor-text`}
+                >
+                  {t2Data.gameSubtitle}
+                </p>
+              </div>
+
+              {/* Cover Artwork */}
+              <div
+                onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
+                className="flex-1 rounded-[2px] overflow-hidden border border-slate-700/80 relative group cursor-pointer bg-slate-950 flex items-center justify-center"
+              >
+                {(t2Data.coverFit ?? 'contain') === 'contain' && (
+                  <img
+                    src={t2Data.gameCover}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-md opacity-35 scale-110 pointer-events-none"
+                  />
               )}
               <img
                 src={t2Data.gameCover}
@@ -409,14 +413,15 @@ export default function Template2Showcase({
 
             <PlatformLogosStrip platforms={t2Data.platforms} />
           </div>
-        </div>
+          </div>
+        )}
 
         {/* 4 Feature Capsules */}
-        <div className={cfg.rightColClass}>
+        <div className={isBundle ? 'grid shrink-0 grid-cols-4 gap-2' : cfg.rightColClass}>
           {t2Data.features.map((feat, idx) => (
             <div
               key={feat.id}
-              className={`capsule-double-gold rounded-full ${cfg.capsuleClass} flex items-center justify-between gap-3 relative overflow-hidden`}
+              className={`capsule-double-gold rounded-full ${isBundle ? 'min-h-[44px] gap-1.5 px-2.5 py-1.5' : `${cfg.capsuleClass} gap-3`} flex items-center justify-between relative overflow-hidden`}
             >
               <div className="w-28 h-[2px] bg-amber-100/80 blur-[1px] absolute top-0 left-1/2 -translate-x-1/2 pointer-events-none" />
               <div className="w-28 h-[2px] bg-amber-200/80 blur-[1px] absolute bottom-0 left-1/2 -translate-x-1/2 pointer-events-none" />
@@ -437,7 +442,7 @@ export default function Template2Showcase({
                   updated[idx] = { ...feat, text: e.currentTarget.textContent };
                   setT2Data({ ...t2Data, features: updated });
                 }}
-                className={`font-serif-title font-bold ${cfg.capsuleTextClass} gold-subtitle-glow tracking-wider uppercase outline-none cursor-text leading-tight`}
+                className={`font-serif-title font-bold ${isBundle ? 'min-w-0 break-words text-[13px]' : cfg.capsuleTextClass} gold-subtitle-glow tracking-wider uppercase outline-none cursor-text leading-tight`}
               >
                 {feat.text}
               </span>
@@ -452,8 +457,8 @@ export default function Template2Showcase({
                     setT2Data({ ...t2Data, features: updated });
                   }}
                   activePrimaryDerived={activePrimaryDerived}
-                  highlightClass={cfg.capsuleHighlightClass}
-                  iconScaleClass={cfg.iconScaleClass}
+                  highlightClass={isBundle ? 'text-[19px]' : cfg.capsuleHighlightClass}
+                  iconScaleClass={isBundle ? '!h-6 !w-7' : cfg.iconScaleClass}
                 />
               </div>
             </div>

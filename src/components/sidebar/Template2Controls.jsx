@@ -2,6 +2,7 @@ import React from 'react';
 import { Upload } from 'lucide-react';
 import { PRESET_GAMES, DEFAULT_ENSHROUDED_SVG_DATA } from '../../constants/gamePresets';
 import AspectRatioSelector from '../common/AspectRatioSelector';
+import ShowcaseBundleControls from './ShowcaseBundleControls';
 
 const INPUT_CLASS =
   'w-full bg-[#0b0b0d] border border-white/[0.09] rounded-lg px-2.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-[#e5b85b]/60 transition-colors';
@@ -9,6 +10,7 @@ const INPUT_CLASS =
 export function Template2ImagesControls({
   t2Data,
   setT2Data,
+  selectedSlot,
   setSelectedSlot,
   triggerSlotUpload,
   showToast
@@ -20,65 +22,75 @@ export function Template2ImagesControls({
         onSelectRatio={(ratio) => setT2Data({ ...t2Data, aspectRatio: ratio })}
       />
 
-      {/* Cover Box Game */}
-      <section className="pt-4 border-t border-white/[0.07] space-y-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          Cover Game Utama
-        </h3>
-        <div className="flex gap-3 items-start">
-          <div
-            onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
-            className="w-20 aspect-[3/4] rounded-lg overflow-hidden border border-white/[0.12] relative group cursor-pointer shrink-0 bg-[#0b0b0d]"
-          >
-            <img
-              src={t2Data.gameCover}
-              alt="Cover"
-              className="w-full h-full object-contain p-1"
-            />
-            <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-              <Upload className="w-4 h-4 text-zinc-100" />
-            </div>
-          </div>
-
-          <div className="flex-1 space-y-2">
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
-                className="flex-1 py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload Cover</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSlot({ template: 't2', type: 'cover' })}
-                className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] text-zinc-200 border border-white/[0.08] text-xs font-medium transition-colors"
-              >
-                Atur
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                setT2Data({
-                  ...t2Data,
-                  gameCover: DEFAULT_ENSHROUDED_SVG_DATA,
-                  gameTitle: 'ENSHROUDED',
-                  gameSubtitle: 'SURVIVAL ACTION RPG',
-                  coverZoom: 1,
-                  coverX: 0,
-                  coverY: 0
-                })
-              }
-              className="w-full py-1.5 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-400 hover:text-zinc-200 border border-white/[0.07] text-xs font-medium transition-colors"
+      {t2Data.bundleCount ? (
+        <ShowcaseBundleControls
+          t2Data={t2Data}
+          setT2Data={setT2Data}
+          selectedSlot={selectedSlot}
+          setSelectedSlot={setSelectedSlot}
+          triggerSlotUpload={triggerSlotUpload}
+          inputClass={INPUT_CLASS}
+        />
+      ) : (
+        <section className="pt-4 border-t border-white/[0.07] space-y-3">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Cover Game Utama
+          </h3>
+          <div className="flex gap-3 items-start">
+            <div
+              onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
+              className="w-20 aspect-[3/4] rounded-lg overflow-hidden border border-white/[0.12] relative group cursor-pointer shrink-0 bg-[#0b0b0d]"
             >
-              Kembalikan ke Enshrouded
-            </button>
+              <img
+                src={t2Data.gameCover}
+                alt="Cover"
+                className="w-full h-full object-contain p-1"
+              />
+              <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                <Upload className="w-4 h-4 text-zinc-100" />
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-2">
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => triggerSlotUpload({ template: 't2', type: 'cover' })}
+                  className="flex-1 py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Cover</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSlot({ template: 't2', type: 'cover' })}
+                  className="py-2 px-2.5 rounded-lg bg-[#18181b] hover:bg-[#222226] text-zinc-200 border border-white/[0.08] text-xs font-medium transition-colors"
+                >
+                  Atur
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setT2Data({
+                    ...t2Data,
+                    gameCover: DEFAULT_ENSHROUDED_SVG_DATA,
+                    gameTitle: 'ENSHROUDED',
+                    gameSubtitle: 'SURVIVAL ACTION RPG',
+                    coverZoom: 1,
+                    coverX: 0,
+                    coverY: 0
+                  })
+                }
+                className="w-full py-1.5 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-400 hover:text-zinc-200 border border-white/[0.07] text-xs font-medium transition-colors"
+              >
+                Kembalikan ke Enshrouded
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Logo & Background */}
       <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
@@ -140,45 +152,46 @@ export function Template2ImagesControls({
         )}
       </section>
 
-      {/* Game Presets */}
-      <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          Preset Game Populer
-        </h3>
-        <div className="grid grid-cols-3 gap-1.5">
-          {PRESET_GAMES.map((g, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => {
-                setT2Data({
-                  ...t2Data,
-                  gameCover: g.url,
-                  gameTitle: g.title,
-                  gameSubtitle: g.genre,
-                  coverZoom: 1,
-                  coverX: 0,
-                  coverY: 0,
-                  coverFit: 'contain'
-                });
-                showToast(`Preset ${g.name} diterapkan`);
-              }}
-              className="group text-left rounded-lg overflow-hidden border border-white/[0.07] hover:border-white/[0.2] transition-colors bg-[#161619]"
-            >
-              <div className="aspect-[4/3] overflow-hidden bg-[#0b0b0d]">
-                <img
-                  src={g.url}
-                  alt={g.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <p className="text-[11px] font-medium text-zinc-300 px-1.5 py-1 truncate">
-                {g.name}
-              </p>
-            </button>
-          ))}
-        </div>
-      </section>
+      {!t2Data.bundleCount && (
+        <section className="pt-4 border-t border-white/[0.07] space-y-2.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Preset Game Populer
+          </h3>
+          <div className="grid grid-cols-3 gap-1.5">
+            {PRESET_GAMES.map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setT2Data({
+                    ...t2Data,
+                    gameCover: g.url,
+                    gameTitle: g.title,
+                    gameSubtitle: g.genre,
+                    coverZoom: 1,
+                    coverX: 0,
+                    coverY: 0,
+                    coverFit: 'contain'
+                  });
+                  showToast(`Preset ${g.name} diterapkan`);
+                }}
+                className="group text-left rounded-lg overflow-hidden border border-white/[0.07] hover:border-white/[0.2] transition-colors bg-[#161619]"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-[#0b0b0d]">
+                  <img
+                    src={g.url}
+                    alt={g.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+                <p className="text-[11px] font-medium text-zinc-300 px-1.5 py-1 truncate">
+                  {g.name}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -210,24 +223,28 @@ export function Template2TextsControls({ t2Data, setT2Data }) {
             />
           </div>
         </div>
-        <div>
-          <label className="text-[11px] text-zinc-400 block mb-1">Nama Game</label>
-          <input
-            type="text"
-            value={t2Data.gameTitle}
-            onChange={(e) => setT2Data({ ...t2Data, gameTitle: e.target.value })}
-            className={`${INPUT_CLASS} font-semibold`}
-          />
-        </div>
-        <div>
-          <label className="text-[11px] text-zinc-400 block mb-1">Genre</label>
-          <input
-            type="text"
-            value={t2Data.gameSubtitle}
-            onChange={(e) => setT2Data({ ...t2Data, gameSubtitle: e.target.value })}
-            className={INPUT_CLASS}
-          />
-        </div>
+        {!t2Data.bundleCount && (
+          <>
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Nama Game</label>
+              <input
+                type="text"
+                value={t2Data.gameTitle}
+                onChange={(e) => setT2Data({ ...t2Data, gameTitle: e.target.value })}
+                className={`${INPUT_CLASS} font-semibold`}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-zinc-400 block mb-1">Genre</label>
+              <input
+                type="text"
+                value={t2Data.gameSubtitle}
+                onChange={(e) => setT2Data({ ...t2Data, gameSubtitle: e.target.value })}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </>
+        )}
       </section>
 
       <section className="pt-4 border-t border-white/[0.07] space-y-2.5">

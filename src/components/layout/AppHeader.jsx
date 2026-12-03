@@ -58,6 +58,7 @@ const TEMPLATE_TABS = [
 
 export default function AppHeader({
   activeTemplate,
+  isBundleShowcase,
   setActiveTemplate,
   setSelectedSlot,
   setZoom,
@@ -78,7 +79,9 @@ export default function AppHeader({
 }) {
   const selectTemplate = (templateId, defaultSlot, fallbackZoom) => {
     setActiveTemplate(templateId);
-    setSelectedSlot(defaultSlot);
+    setSelectedSlot(templateId === 'template2' && isBundleShowcase
+      ? { template: 't2', type: 'bundleCover', index: 0 }
+      : defaultSlot);
     setZoom(getTemplateFitZoom ? getTemplateFitZoom(templateId) : fallbackZoom);
   };
 

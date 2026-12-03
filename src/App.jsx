@@ -51,6 +51,10 @@ export default function App() {
     setT1Data,
     t2Data,
     setT2Data,
+    singleShowcase,
+    bundleShowcase,
+    isBundleShowcase,
+    setIsBundleShowcase,
     t3Data,
     setT3Data,
     t4Data,
@@ -82,6 +86,14 @@ export default function App() {
     handleFileChange,
     activeAdjustments
   } = useSlotUpload(templateData, showToast);
+
+  const selectShowcaseMode = (isBundle) => {
+    if (isBundle === isBundleShowcase) return;
+    const showcase = isBundle ? bundleShowcase : singleShowcase;
+    setIsBundleShowcase(isBundle);
+    setSelectedSlot(null);
+    setZoom(getFitZoomForRatio('template2', showcase.aspectRatio));
+  };
 
   const {
     posterRef,
@@ -148,6 +160,7 @@ export default function App() {
       {/* Top Header Bar */}
       <AppHeader
         activeTemplate={activeTemplate}
+        isBundleShowcase={isBundleShowcase}
         setActiveTemplate={setActiveTemplate}
         setSelectedSlot={setSelectedSlot}
         setZoom={setZoom}
@@ -162,7 +175,10 @@ export default function App() {
         setPosterTheme={setPosterTheme}
         showToast={showToast}
         activePrimaryDerived={activePrimaryDerived}
-        onResetTemplate={() => handleResetTemplate(showToast)}
+        onResetTemplate={() => {
+          handleResetTemplate(showToast);
+          if (activeTemplate === 'template2' && isBundleShowcase) setSelectedSlot(null);
+        }}
         onDownloadPoster={handleDownloadPoster}
         onDownloadPosterUnder2MB={handleDownloadPosterUnder2MB}
         isExporting={isExporting}
@@ -180,7 +196,7 @@ export default function App() {
           showToast={showToast}
         />
       ) : activeTemplate === 'video' ? (
-        <VideoStudioWorkspace t2Data={t2Data} showToast={showToast} />
+        <VideoStudioWorkspace t2Data={singleShowcase} showToast={showToast} />
       ) : (
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
           {/* Left Control Sidebar */}
@@ -197,6 +213,7 @@ export default function App() {
             setT1Data={setT1Data}
             t2Data={t2Data}
             setT2Data={setT2Data}
+            onSelectShowcaseMode={selectShowcaseMode}
             t3Data={t3Data}
             setT3Data={setT3Data}
             t4Data={t4Data}

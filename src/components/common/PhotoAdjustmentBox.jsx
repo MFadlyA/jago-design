@@ -17,7 +17,8 @@ export default function PhotoAdjustmentBox({
   selectedSlot,
   setSelectedSlot,
   activeAdjustments,
-  triggerSlotUpload
+  triggerSlotUpload,
+  bundleCount
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const lastSlotKeyRef = useRef(null);
@@ -87,7 +88,7 @@ export default function PhotoAdjustmentBox({
                 )}
               </div>
               <div className="flex items-center gap-1 overflow-x-auto pb-1 max-w-full">
-                {getTemplateSlotOptions(activeTemplate).map((opt) => {
+                {getTemplateSlotOptions(activeTemplate, bundleCount).map((opt) => {
                   const isSelected =
                     selectedSlot?.type === opt.type &&
                     (opt.index === undefined || selectedSlot?.index === opt.index);

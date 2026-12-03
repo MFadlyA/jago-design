@@ -1,5 +1,5 @@
 import { DEFAULT_TEMPLATE_COLORS } from '../utils/colorUtils';
-import { DEFAULT_ENSHROUDED_SVG_DATA } from './gamePresets';
+import { DEFAULT_ENSHROUDED_SVG_DATA, PRESET_GAMES } from './gamePresets';
 
 // ============================================================================
 // INITIAL DATA STATE FOR TEMPLATE 1 & TEMPLATE 2
@@ -122,5 +122,24 @@ export const INITIAL_TEMPLATE_2 = {
     { id: 'sf4', text: 'GARANSI SEUMUR HIDUP', highlight: '', icon: 'shield' }
   ],
   bannerText: 'PROSES CEPAT TANPA RIBET'
+};
+
+export const MIN_BUNDLE_GAMES = 2;
+export const MAX_BUNDLE_GAMES = 10;
+const initialBundleCovers = [DEFAULT_ENSHROUDED_SVG_DATA, PRESET_GAMES[1].url];
+
+export const INITIAL_SHOWCASE_BUNDLE = {
+  ...INITIAL_TEMPLATE_2,
+  topPlaque: 'BUNDLE',
+  mainTitle: 'PAKET BUNDLE GAME',
+  bundleCount: MIN_BUNDLE_GAMES,
+  bundleGames: Array.from({ length: MAX_BUNDLE_GAMES }, (_, index) => ({
+    title: index < MIN_BUNDLE_GAMES ? PRESET_GAMES[index].name : '',
+    image: initialBundleCovers[index] ?? null,
+    zoom: 1,
+    x: 0,
+    y: 0,
+    fit: 'contain'
+  }))
 };
 

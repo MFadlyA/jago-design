@@ -11,8 +11,9 @@ export const getPosterExportFilename = (activeTemplate, { t1Data, t2Data, t3Data
     return `JagoGames-Poster-Katalog-${ratio}`;
   }
   if (activeTemplate === 'template2') {
-    const title = t2Data?.gameTitle ? t2Data.gameTitle.replace(/\s+/g, '-') : 'Single-Showcase';
     const ratio = t2Data?.aspectRatio ? t2Data.aspectRatio.replace(':', 'x') : '1x1';
+    if (t2Data?.bundleCount) return `JagoGames-Bundle-${t2Data.bundleCount}-Game-${ratio}`;
+    const title = t2Data?.gameTitle ? t2Data.gameTitle.replace(/\s+/g, '-') : 'Single-Showcase';
     return `JagoGames-${title}-${ratio}`;
   }
   if (activeTemplate === 'template3') {

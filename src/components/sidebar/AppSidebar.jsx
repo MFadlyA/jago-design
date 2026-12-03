@@ -45,6 +45,7 @@ export default function AppSidebar({
   setT1Data,
   t2Data,
   setT2Data,
+  onSelectShowcaseMode,
   t3Data,
   setT3Data,
   t4Data,
@@ -59,7 +60,10 @@ export default function AppSidebar({
   showParticles,
   setShowParticles
 }) {
-  const meta = TEMPLATE_META[activeTemplate] || TEMPLATE_META.template1;
+  const isBundle = activeTemplate === 'template2' && Boolean(t2Data.bundleCount);
+  const meta = isBundle
+    ? { name: 'Bundle Showcase', hint: 'Susun paket berisi 2–10 game' }
+    : TEMPLATE_META[activeTemplate] || TEMPLATE_META.template1;
 
   return (
     <aside className="w-full lg:w-[360px] bg-[#111113] border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col h-auto lg:h-[calc(100vh-3.5rem)] shrink-0 select-none">
@@ -73,6 +77,22 @@ export default function AppSidebar({
             {meta.hint}
           </p>
         </div>
+
+        {activeTemplate === 'template2' && (
+          <div role="group" aria-label="Mode Showcase" className="grid grid-cols-2 gap-1">
+            {['Single Showcase', 'Bundle Showcase'].map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={isBundle === Boolean(index)}
+                onClick={() => onSelectShowcaseMode(Boolean(index))}
+                className="rounded-md border border-white/[0.08] px-2 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 aria-pressed:border-[#e5b85b]/45 aria-pressed:bg-[#e5b85b]/10 aria-pressed:text-[#f2d089]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-1 bg-[#0a0a0c] p-0.5 rounded-lg border border-white/[0.08]">
           <button
@@ -173,6 +193,7 @@ export default function AppSidebar({
               setSelectedSlot={setSelectedSlot}
               activeAdjustments={activeAdjustments}
               triggerSlotUpload={triggerSlotUpload}
+              bundleCount={isBundle ? t2Data.bundleCount : undefined}
             />
           </>
         )}
