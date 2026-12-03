@@ -11,6 +11,9 @@ import {
   Check,
   Loader2,
 } from 'lucide-react';
+import SaveTextButton from '../common/SaveTextButton';
+import { collectStudioText } from '../../utils/studioText';
+import { useSharedTemplateState } from '../../hooks/useSharedTemplateState';
 import JagoPromoVideo, {
   PROMO_DURATION,
   DEFAULT_VIDEO_PROPS,
@@ -58,15 +61,15 @@ function buildPromoScript(gameTitle, gameSubtitle, features = DEFAULT_VIDEO_PROP
   return `Game PC resmi original, ready stock! ${fullTitle}! ${featureSentence}. Proses cepat tanpa ribet hanya di Jago Games!`;
 }
 
-const createInitialStudioProps = () => ({
+const INITIAL_STUDIO_PROPS = {
   ...DEFAULT_VIDEO_PROPS,
   gameTitle: '',
   gameSubtitle: '',
-  features: cloneDefaultFeatures(),
-});
+  narrationScript: null,
+};
 
-export default function VideoStudioWorkspace({ t2Data, showToast }) {
-  const [videoProps, setVideoProps] = useState(createInitialStudioProps);
+export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onSaveText, textLoadError }) {
+  const [videoProps, setVideoProps, revision] = useSharedTemplateState('video', INITIAL_STUDIO_PROPS, savedText);
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
   const [uploadedPosterRaw, setUploadedPosterRaw] = useState(null);
   const [hasPosterReady, setHasPosterReady] = useState(false);
@@ -82,10 +85,10 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const [voiceLabel, setVoiceLabel] = useState('Belum ada VO (Generate / Upload)');
   const [selectedVoice, setSelectedVoice] = useState('Charon');
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
-  const [isScriptCustom, setIsScriptCustom] = useState(false);
-  const [narrationScript, setNarrationScript] = useState(() =>
-    buildPromoScript('', '')
-  );
+  const isScriptCustom = videoProps.narrationScript !== null;
+  const narrationScript = videoProps.narrationScript
+    ?? buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle, videoProps.features);
+  const saveVideoText = () => onSaveText(collectStudioText('video', videoProps), revision);
 
   // 3 Checklist Wajib sebelum bisa Render & Download MP4
   const isPosterChecked = hasPosterReady;
@@ -97,13 +100,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
   const voiceInputRef = useRef(null);
 
   const updateProp = (key, value) => {
-    setVideoProps((prev) => {
-      const next = { ...prev, [key]: value };
-      if (!isScriptCustom && (key === 'gameTitle' || key === 'gameSubtitle')) {
-        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle, next.features));
-      }
-      return next;
-    });
+    setVideoProps((prev) => ({ ...prev, [key]: value }));
   };
 
   const updateFeature = (index, patch) => {
@@ -112,11 +109,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       const nextFeatures = baseFeatures.map((feat, idx) =>
         idx === index ? { ...feat, ...patch } : feat
       );
-      const next = { ...prev, features: nextFeatures };
-      if (!isScriptCustom) {
-        setNarrationScript(buildPromoScript(next.gameTitle, next.gameSubtitle, nextFeatures));
-      }
-      return next;
+      return { ...prev, features: nextFeatures };
     });
   };
 
@@ -188,11 +181,6 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
       platforms: activePlats.length > 0 ? activePlats : prev.platforms,
       ctaText: t2Data.bannerText || prev.ctaText,
     }));
-    if (!isScriptCustom) {
-      setNarrationScript(
-        buildPromoScript(mainTitle.toUpperCase(), subTitle.toUpperCase(), videoProps.features)
-      );
-    }
     setHasPosterReady(true);
     showToast('Data & artwork ditarik dari Single Showcase!');
   };
@@ -342,7 +330,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
 
       {/* LEFT SIDEBAR: Video Generator Controls */}
       <aside className="w-full lg:w-[390px] border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111113] flex flex-col h-auto lg:h-[calc(100vh-3.5rem)] shrink-0">
-        <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+        <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
           <div>
             <h2 className="text-[13px] font-semibold text-zinc-100 tracking-tight">
               Video Promo Studio
@@ -351,24 +339,25 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
               Poster ke video vertikal 9:16 lengkap dengan narasi &amp; SFX
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setVideoProps(createInitialStudioProps());
-              setDurationInFrames(PROMO_DURATION);
-              setUploadedPosterRaw(null);
-              setHasPosterReady(false);
-              setHasVoiceReady(false);
-              setIsScriptCustom(false);
-              setNarrationScript(buildPromoScript('', ''));
-              setVoiceLabel('Belum ada VO (Generate / Upload)');
-              showToast('Template video dikembalikan ke awal');
-            }}
-            title="Reset ke pengaturan awal"
-            className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <SaveTextButton onSave={saveVideoText} disabled={textLoadError} showToast={showToast} />
+            <button
+              type="button"
+              onClick={() => {
+                setVideoProps(INITIAL_STUDIO_PROPS);
+                setDurationInFrames(PROMO_DURATION);
+                setUploadedPosterRaw(null);
+                setHasPosterReady(false);
+                setHasVoiceReady(false);
+                setVoiceLabel('Belum ada VO (Generate / Upload)');
+                showToast('Template video dikembalikan ke awal');
+              }}
+              title="Reset ke pengaturan awal"
+              className="p-1.5 rounded-lg bg-[#18181b] hover:bg-[#222226] border border-white/[0.08] text-zinc-400 hover:text-zinc-100 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         <div className="p-4 space-y-5 flex-1 overflow-y-auto">
@@ -561,15 +550,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   type="button"
                   onClick={() => {
                     const resetFeatures = cloneDefaultFeatures();
-                    setVideoProps((prev) => {
-                      const next = { ...prev, features: resetFeatures };
-                      if (!isScriptCustom) {
-                        setNarrationScript(
-                          buildPromoScript(next.gameTitle, next.gameSubtitle, resetFeatures)
-                        );
-                      }
-                      return next;
-                    });
+                    updateProp('features', resetFeatures);
                     showToast('4 poin keunggulan dikembalikan ke default');
                   }}
                   className="text-[11px] text-zinc-500 hover:text-[#e5b85b] transition-colors"
@@ -834,16 +815,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                   {isScriptCustom && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsScriptCustom(false);
-                        setNarrationScript(
-                          buildPromoScript(
-                            videoProps.gameTitle,
-                            videoProps.gameSubtitle,
-                            videoProps.features
-                          )
-                        );
-                      }}
+                      onClick={() => updateProp('narrationScript', null)}
                       className="text-[11px] text-[#e5b85b] hover:underline"
                     >
                       Sinkronkan Judul
@@ -853,10 +825,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast }) {
                 <textarea
                   rows={3}
                   value={narrationScript}
-                  onChange={(e) => {
-                    setIsScriptCustom(true);
-                    setNarrationScript(e.target.value);
-                  }}
+                  onChange={(e) => updateProp('narrationScript', e.target.value)}
                   className="w-full px-2.5 py-2 rounded-lg bg-[#0b0b0d] border border-white/[0.09] text-[11px] text-zinc-200 leading-relaxed focus:outline-none focus:border-[#e5b85b]/60 resize-none"
                 />
               </div>

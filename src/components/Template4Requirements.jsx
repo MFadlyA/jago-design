@@ -365,11 +365,11 @@ export default function Template4Requirements({
 
             <div className={cfg.ribbonScale}>
               <ReadyStockRibbon
-                line1="PC GAME"
-                line2="TESTED"
+                line1={t4Data.ribbonLine1}
+                line2={t4Data.ribbonLine2}
                 primaryDerived={primaryDerived}
-                onEditLine1={() => {}}
-                onEditLine2={() => {}}
+                onEditLine1={(value) => setT4Data((data) => ({ ...data, ribbonLine1: value }))}
+                onEditLine2={(value) => setT4Data((data) => ({ ...data, ribbonLine2: value }))}
               />
             </div>
           </div>

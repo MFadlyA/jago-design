@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 import PhotoAdjustmentBox from '../common/PhotoAdjustmentBox';
+import SaveTextButton from '../common/SaveTextButton';
 import {
   Template1ImagesControls,
   Template1TextsControls
@@ -41,6 +42,8 @@ export default function AppSidebar({
   activeAdjustments,
   triggerSlotUpload,
   showToast,
+  onSaveText,
+  textLoadError,
   t1Data,
   setT1Data,
   t2Data,
@@ -69,13 +72,16 @@ export default function AppSidebar({
     <aside className="w-full lg:w-[360px] bg-[#111113] border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col h-auto lg:h-[calc(100vh-3.5rem)] shrink-0 select-none">
       {/* Sidebar Header & Tabs */}
       <div className="px-4 pt-3.5 pb-3 border-b border-white/[0.08] space-y-3">
-        <div>
-          <h2 className="text-[13px] font-semibold text-zinc-100 tracking-tight">
-            {meta.name}
-          </h2>
-          <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
-            {meta.hint}
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-[13px] font-semibold text-zinc-100 tracking-tight">
+              {meta.name}
+            </h2>
+            <p className="text-[11px] text-zinc-500 mt-0.5 leading-snug">
+              {meta.hint}
+            </p>
+          </div>
+          <SaveTextButton onSave={onSaveText} disabled={textLoadError} showToast={showToast} />
         </div>
 
         {activeTemplate === 'template2' && (

@@ -1,0 +1,107 @@
+import { MIN_BUNDLE_GAMES, MAX_BUNDLE_GAMES } from '../constants/templateDefaults';
+
+const RIBBON = ['ribbonLine1', 'ribbonLine2'];
+const SHOWCASE = ['topPlaque', 'mainTitle', 'bannerText', ...RIBBON];
+const SPECS = ['title', 'os', 'processor', 'memory', 'graphics', 'directx', 'network', 'storage'];
+const QA = ['question', 'answer'];
+
+// Only editor text fields go to Supabase. Nested entries keep their media and styling locally.
+const TEXT_FIELDS = {
+  template1: {
+    fields: ['mainTitle', 'subTitle', 'collectionTitle', 'whyTitle', 'bannerText', 'footerText', ...RIBBON],
+    groups: { categories: ['line1', 'line2'], features: ['text'] }
+  },
+  template2: {
+    fields: [...SHOWCASE, 'gameTitle', 'gameSubtitle'],
+    groups: { features: ['text', 'highlight'] }
+  },
+  showcaseBundle: {
+    fields: SHOWCASE,
+    groups: { features: ['text', 'highlight'], bundleGames: ['title'] }
+  },
+  template3: { fields: ['mainTitle', 'subTitle', 'footerBadge', ...RIBBON] },
+  template4: {
+    fields: ['gameTitle', 'footerNote', ...RIBBON],
+    groups: { minimum: SPECS, recommended: SPECS }
+  },
+  template5: {
+    fields: ['mainTitle', 'subTitle', 'gameTitle', 'footerBadge', ...RIBBON],
+    groups: { screenshots: ['title'] }
+  },
+  video: {
+    fields: ['badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText'],
+    groups: { features: ['topText', 'mainText', 'bottomText'] }
+  }
+};
+
+const pickText = (source, fields) => Object.fromEntries(
+  fields.filter((field) => typeof source?.[field] === 'string').map((field) => [field, source[field]])
+);
+
+export function collectStudioText(template, data) {
+  const { fields, groups = {} } = TEXT_FIELDS[template];
+  const content = pickText(data, fields);
+  for (const [key, groupFields] of Object.entries(groups)) {
+    content[key] = Array.isArray(data[key])
+      ? data[key].map((item) => pickText(item, groupFields))
+      : pickText(data[key], groupFields);
+  }
+  if (template === 'template3') content.qas = data.qas.map((item) => pickText(item, QA));
+  if (template === 'showcaseBundle') content.bundleCount = data.bundleCount;
+  if (template === 'video') content.narrationScript = data.narrationScript ?? null;
+  return content;
+}
+
+export function restoreStudioText(template, defaults, content) {
+  if (!content) return defaults;
+  const { fields, groups = {} } = TEXT_FIELDS[template];
+  const restored = { ...defaults, ...pickText(content, fields) };
+  for (const [key, groupFields] of Object.entries(groups)) {
+    if (Array.isArray(defaults[key])) {
+      if (Array.isArray(content[key])) {
+        restored[key] = defaults[key].map((item, index) => ({
+          ...item,
+          ...pickText(content[key][index], groupFields)
+        }));
+      }
+    } else {
+      restored[key] = { ...defaults[key], ...pickText(content[key], groupFields) };
+    }
+  }
+  if (template === 'template3' && Array.isArray(content.qas)) {
+    const items = content.qas
+      .filter((item) => typeof item?.question === 'string' && typeof item?.answer === 'string')
+      .map((item, index) => ({ id: `qa-saved-${index}`, ...pickText(item, QA) }));
+    if (items.length > 0) restored.qas = items;
+  }
+  if (template === 'showcaseBundle' && Number.isInteger(content.bundleCount)
+    && content.bundleCount >= MIN_BUNDLE_GAMES && content.bundleCount <= MAX_BUNDLE_GAMES) {
+    restored.bundleCount = content.bundleCount;
+  }
+  if (template === 'video' && (content.narrationScript === null || typeof content.narrationScript === 'string')) {
+    restored.narrationScript = content.narrationScript;
+  }
+  return restored;
+}
+
+function mergeTextValue(previous, local, incoming, field) {
+  if (Array.isArray(previous) && field !== 'qas') {
+    return previous.map((value, index) => mergeTextValue(value, local?.[index], incoming?.[index]));
+  }
+  if (previous && typeof previous === 'object' && !Array.isArray(previous)) {
+    const keys = new Set([...Object.keys(previous), ...Object.keys(local ?? {}), ...Object.keys(incoming ?? {})]);
+    return Object.fromEntries([...keys].map((key) => [
+      key, mergeTextValue(previous[key], local?.[key], incoming?.[key], key)
+    ]));
+  }
+  return JSON.stringify(local) === JSON.stringify(previous) ? incoming : local;
+}
+
+export function mergeSharedStudioText(template, defaults, current, previousContent, incomingContent) {
+  const previous = collectStudioText(template, restoreStudioText(template, defaults, previousContent));
+  const incoming = collectStudioText(template, restoreStudioText(template, defaults, incomingContent));
+  const local = collectStudioText(template, current);
+  const merged = mergeTextValue(previous, local, incoming);
+  if (JSON.stringify(merged.qas) === JSON.stringify(local.qas)) delete merged.qas;
+  return restoreStudioText(template, current, merged);
+}

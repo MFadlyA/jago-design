@@ -282,11 +282,11 @@ export default function Template5Screenshots({
                 </div>
                 <div className="scale-[0.88] origin-top-right">
                   <ReadyStockRibbon
-                    line1="REAL"
-                    line2="PLAY"
+                    line1={t5Data.ribbonLine1}
+                    line2={t5Data.ribbonLine2}
                     primaryDerived={primaryDerived}
-                    onEditLine1={() => {}}
-                    onEditLine2={() => {}}
+                    onEditLine1={(value) => setT5Data((data) => ({ ...data, ribbonLine1: value }))}
+                    onEditLine2={(value) => setT5Data((data) => ({ ...data, ribbonLine2: value }))}
                   />
                 </div>
               </div>
@@ -468,11 +468,11 @@ export default function Template5Screenshots({
 
               <div className={cfg.ribbonScale}>
                 <ReadyStockRibbon
-                  line1="REAL"
-                  line2="PLAY"
+                  line1={t5Data.ribbonLine1}
+                  line2={t5Data.ribbonLine2}
                   primaryDerived={primaryDerived}
-                  onEditLine1={() => {}}
-                  onEditLine2={() => {}}
+                  onEditLine1={(value) => setT5Data((data) => ({ ...data, ribbonLine1: value }))}
+                  onEditLine2={(value) => setT5Data((data) => ({ ...data, ribbonLine2: value }))}
                 />
               </div>
             </div>

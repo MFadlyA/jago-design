@@ -67,6 +67,8 @@ export const INITIAL_TEMPLATE_4 = {
   aspectRatio: '1:1', // '3:4' | '16:9' | '1:1' | '2:1'
   brandName: 'JAGO GAMES',
   gameTitle: 'EA SPORTS FC 25',
+  ribbonLine1: 'PC GAME',
+  ribbonLine2: 'TESTED',
   themeStyle: 'luxury', // 'luxury' | 'retroStripes'
   colors: {
     primary: { r: 223, g: 189, b: 112 }, // #dfbd70 (Champagne Gold)
@@ -125,6 +127,8 @@ export const INITIAL_TEMPLATE_5 = {
   },
   mainTitle: 'GAMEPLAY SCREENSHOT',
   subTitle: 'GRAFIK ASLI ULTRA & HIGHLIGHT MOMEN DALAM GAME',
+  ribbonLine1: 'REAL',
+  ribbonLine2: 'PLAY',
   logoCustom: null,
   logoZoom: 1,
   logoX: 0,

@@ -11,17 +11,18 @@ import {
   rgbToHex,
   buildArtboardCssVars
 } from '../utils/colorUtils';
+import { useSharedTemplateState } from './useSharedTemplateState';
 
-export function useTemplateState() {
+export function useTemplateState(savedText = {}) {
   const [activeTemplate, setActiveTemplate] = useState('template1'); // 'template1' | 'template2' | 'template3' | 'template4' | 'template5'
   const [posterTheme, setPosterTheme] = useState('calm'); // 'calm' | 'classic'
-  const [t1Data, setT1Data] = useState(INITIAL_TEMPLATE_1);
-  const [singleShowcase, setSingleShowcase] = useState(INITIAL_TEMPLATE_2);
-  const [bundleShowcase, setBundleShowcase] = useState(INITIAL_SHOWCASE_BUNDLE);
+  const [t1Data, setT1Data, t1Revision] = useSharedTemplateState('template1', INITIAL_TEMPLATE_1, savedText.template1);
+  const [singleShowcase, setSingleShowcase, singleRevision] = useSharedTemplateState('template2', INITIAL_TEMPLATE_2, savedText.template2);
+  const [bundleShowcase, setBundleShowcase, bundleRevision] = useSharedTemplateState('showcaseBundle', INITIAL_SHOWCASE_BUNDLE, savedText.showcaseBundle);
   const [isBundleShowcase, setIsBundleShowcase] = useState(false);
-  const [t3Data, setT3Data] = useState(INITIAL_TEMPLATE_3);
-  const [t4Data, setT4Data] = useState(INITIAL_TEMPLATE_4);
-  const [t5Data, setT5Data] = useState(INITIAL_TEMPLATE_5);
+  const [t3Data, setT3Data, t3Revision] = useSharedTemplateState('template3', INITIAL_TEMPLATE_3, savedText.template3);
+  const [t4Data, setT4Data, t4Revision] = useSharedTemplateState('template4', INITIAL_TEMPLATE_4, savedText.template4);
+  const [t5Data, setT5Data, t5Revision] = useSharedTemplateState('template5', INITIAL_TEMPLATE_5, savedText.template5);
   const t2Data = isBundleShowcase ? bundleShowcase : singleShowcase;
   const setT2Data = isBundleShowcase ? setBundleShowcase : setSingleShowcase;
 
@@ -90,6 +91,14 @@ export function useTemplateState() {
     setT4Data,
     t5Data,
     setT5Data,
+    textRevisions: {
+      template1: t1Revision,
+      template2: singleRevision,
+      showcaseBundle: bundleRevision,
+      template3: t3Revision,
+      template4: t4Revision,
+      template5: t5Revision
+    },
     currentColors,
     artboardCssVars,
     activePrimaryDerived,
