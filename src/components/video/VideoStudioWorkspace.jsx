@@ -10,11 +10,14 @@ import {
   RefreshCw,
   Check,
   Loader2,
+  Gamepad2,
+  ShoppingBag,
 } from 'lucide-react';
 import SaveTextButton from '../common/SaveTextButton';
 import { collectStudioText } from '../../utils/studioText';
 import { useSharedTemplateState } from '../../hooks/useSharedTemplateState';
 import ShopeeGuideControls from './ShopeeGuideControls';
+import StorePromoControls from './StorePromoControls';
 import PromoVideo from '../../video/PromoVideo';
 import {
   PROMO_DURATION,
@@ -23,10 +26,11 @@ import {
 import {
   CLASSIC_VIDEO_TEMPLATE,
   DEFAULT_PURCHASE_TEXT,
+  DEFAULT_STORE_TEXT,
   DEFAULT_VIDEO_SCRIPTS,
   SHOPEE_MIN_DURATION,
   SHOPEE_VIDEO_TEMPLATE,
-  VIDEO_TEMPLATES,
+  VIDEO_TEMPLATE_GROUPS,
   buildPurchaseScript,
 } from '../../video/videoTemplates';
 import {
@@ -43,6 +47,10 @@ import {
 } from '../../video/voiceGenerator';
 
 const ALL_PLATFORMS = ['PS5', 'XBOX', 'PC', 'STEAM', 'EPIC', 'GOG'];
+const TEMPLATE_CATEGORIES = [
+  { id: 'game', label: 'Promo Game', Icon: Gamepad2 },
+  { id: 'shopee', label: 'Promo Shopee', Icon: ShoppingBag },
+];
 
 const cloneDefaultFeatures = () =>
   DEFAULT_VIDEO_PROPS.features.map((feat) => ({ ...feat }));
@@ -77,11 +85,26 @@ const INITIAL_PROMO_PROPS = {
   gameTitle: '',
   gameSubtitle: '',
 };
-const INITIAL_STUDIO_PROPS = { ...INITIAL_PROMO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_VIDEO_SCRIPTS };
+const INITIAL_STUDIO_PROPS = { ...INITIAL_PROMO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_STORE_TEXT, ...DEFAULT_VIDEO_SCRIPTS };
+
+function getDefaultScript(template, videoProps, fullGameTitle) {
+  if (template.kind === 'store') return template.buildScript(videoProps);
+  if (template.id === SHOPEE_VIDEO_TEMPLATE) {
+    return buildPurchaseScript(fullGameTitle, videoProps.shopName, videoProps.purchaseSteps, videoProps.purchaseCta);
+  }
+  if (template.id === CLASSIC_VIDEO_TEMPLATE) {
+    return buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle, videoProps.features);
+  }
+  return template.buildScript({
+    title: fullGameTitle || 'game favoritmu',
+    features: videoProps.features.map(formatFeatureForScript).filter(Boolean),
+  });
+}
 
 export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onSaveText, textLoadError }) {
   const [videoProps, setVideoProps, revision] = useSharedTemplateState('video', INITIAL_STUDIO_PROPS, savedText);
-  const [templateId, setTemplateId] = useState(CLASSIC_VIDEO_TEMPLATE);
+  const [templateCategory, setTemplateCategory] = useState('game');
+  const [templateChoices, setTemplateChoices] = useState({});
   const [cropMode, setCropMode] = useState('jago-poster'); // 'jago-poster' | 'full-cover'
   const [uploadedPosterRaw, setUploadedPosterRaw] = useState(null);
   const [hasPosterReady, setHasPosterReady] = useState(false);
@@ -95,22 +118,18 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const [exportProgress, setExportProgress] = useState(0);
   const [voiceSelections, setVoiceSelections] = useState({});
   const [needsKeyHint, setNeedsKeyHint] = useState(false);
-  const selectedTemplate = VIDEO_TEMPLATES.find(({ id }) => id === templateId);
+  const templates = VIDEO_TEMPLATE_GROUPS[templateCategory];
+  const selectedTemplate = templates.find(({ id }) => id === templateChoices[templateCategory]) ?? templates[0];
+  const templateId = selectedTemplate.id;
   const isClassic = templateId === CLASSIC_VIDEO_TEMPLATE;
   const isPurchaseGuide = templateId === SHOPEE_VIDEO_TEMPLATE;
+  const isStorePromo = selectedTemplate.kind === 'store';
   const selectedVoice = voiceSelections[templateId] ?? selectedTemplate.voiceId;
   const minimumDuration = isPurchaseGuide ? SHOPEE_MIN_DURATION : PROMO_DURATION;
-  const { scriptField, buildScript, delivery } = selectedTemplate;
+  const { scriptField, delivery, voiceProfile } = selectedTemplate;
   const isScriptCustom = videoProps[scriptField] !== null;
   const fullGameTitle = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ').trim();
-  const narrationScript = videoProps[scriptField] ?? (isPurchaseGuide
-    ? buildPurchaseScript(fullGameTitle, videoProps.shopName, videoProps.purchaseSteps, videoProps.purchaseCta)
-    : isClassic
-      ? buildPromoScript(videoProps.gameTitle, videoProps.gameSubtitle, videoProps.features)
-      : buildScript({
-        title: fullGameTitle || 'game favoritmu',
-        features: videoProps.features.map(formatFeatureForScript).filter(Boolean),
-      }));
+  const narrationScript = videoProps[scriptField] ?? getDefaultScript(selectedTemplate, videoProps, fullGameTitle);
   const storedVoiceTrack = voiceTracks[templateId];
   const generatedFor = storedVoiceTrack?.generatedFor;
   const needsNewVoice = !isClassic && generatedFor
@@ -124,22 +143,34 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   };
   const saveVideoText = () => onSaveText(collectStudioText('video', videoProps), revision);
 
-  // 3 Checklist Wajib sebelum bisa Render & Download MP4
   const isPosterChecked = hasPosterReady;
   const guideFields = [
     videoProps.shopName, videoProps.purchaseHeadline, videoProps.purchaseCta,
     ...videoProps.purchaseSteps.flatMap(({ title, detail }) => [title, detail])
   ];
-  const isDetailsChecked = videoProps.gameTitle.trim().length > 0
-    && (!isPurchaseGuide || guideFields.every((field) => field.trim()));
+  const isDetailsChecked = isStorePromo
+    ? [videoProps.storeName, videoProps.storeHeadline, videoProps.storeCta].every((field) => field.trim())
+      && videoProps.storeHighlights.some(({ title }) => title.trim())
+    : videoProps.gameTitle.trim().length > 0 && (!isPurchaseGuide || guideFields.every((field) => field.trim()));
   const isAudioChecked = Boolean(voiceTrack);
-  const isReadyToRender = isPosterChecked && isDetailsChecked && isAudioChecked;
+  const isReadyToRender = isDetailsChecked && (isStorePromo || (isPosterChecked && isAudioChecked));
+  const isTemplateSwitchDisabled = isExportingVideo || isGeneratingVoice || isMasteringVoice;
+  const checklist = isStorePromo
+    ? [{ label: 'Detail Toko', done: isDetailsChecked }]
+    : [
+      { label: '1. Poster', done: isPosterChecked },
+      { label: '2. Detail', done: isDetailsChecked },
+      { label: '3. Audio VO', done: isAudioChecked },
+    ];
 
   const posterInputRef = useRef(null);
   const voiceInputRef = useRef(null);
 
   const updateProp = (key, value) => {
-    setVideoProps((prev) => ({ ...prev, [key]: value }));
+    setVideoProps((prev) => ({
+      ...prev,
+      [key]: typeof value === 'function' ? value(prev[key]) : value,
+    }));
   };
 
   const updatePurchaseStep = (index, field, value) => {
@@ -161,19 +192,24 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   };
 
   const resetVideo = () => {
-    setVideoProps((current) => ({
-      ...current,
-      ...(isPurchaseGuide ? {
+    const resetProps = isStorePromo
+      ? { ...DEFAULT_STORE_TEXT, storeLogoUrl: null }
+      : isPurchaseGuide ? {
         ...DEFAULT_PURCHASE_TEXT,
         gameTitle: '',
         gameSubtitle: '',
         artworkUrl: DEFAULT_VIDEO_PROPS.artworkUrl,
         logoUrl: DEFAULT_VIDEO_PROPS.logoUrl,
-      } : INITIAL_PROMO_PROPS),
+      } : INITIAL_PROMO_PROPS;
+    setVideoProps((current) => ({
+      ...current,
+      ...resetProps,
       [scriptField]: null,
     }));
-    setUploadedPosterRaw(null);
-    setHasPosterReady(false);
+    if (!isStorePromo) {
+      setUploadedPosterRaw(null);
+      setHasPosterReady(false);
+    }
     setVoiceTracks((current) => ({ ...current, [templateId]: undefined }));
     showToast('Template video dikembalikan ke awal');
   };
@@ -279,11 +315,11 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
         voiceOption: selectedVoice,
         apiKey: geminiApiKey,
         delivery,
-        template: templateId,
+        template: voiceProfile ?? templateId,
       });
 
       // Otomatis sesuaikan durasi video agar VO selesai tuntas + 0.8 detik jeda penutup
-      const titleTag = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ') || 'Game';
+      const titleTag = isStorePromo ? videoProps.storeName : (fullGameTitle || 'Game');
       const syncedFrames = setVoiceTrack(
         audioUrl,
         `${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`,
@@ -344,7 +380,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const triggerBlobDownload = (blob, ext) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const slug = `${videoProps.gameTitle}-${videoProps.gameSubtitle}`
+    const outputName = isStorePromo ? videoProps.storeName : `${videoProps.gameTitle}-${videoProps.gameSubtitle}`;
+    const slug = outputName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
@@ -361,7 +398,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const handleExportVideo = async () => {
     if (isExportingVideo) return;
     if (!isReadyToRender) {
-      showToast('Lengkapi semua 3 checklist (Poster, Detail Game, Audio & VO) sebelum merender!');
+      showToast(isStorePromo
+        ? 'Isi nama, judul, ajakan kunjungi toko, dan minimal satu pesan toko sebelum merender.'
+        : 'Lengkapi semua 3 checklist (Poster, Detail Game, Audio & VO) sebelum merender!');
       return;
     }
     setIsExportingVideo(true);
@@ -390,13 +429,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   return (
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#0a0a0b]">
       {/* Hidden Inputs */}
-      <input
-        ref={posterInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handlePosterUpload}
-        className="hidden"
-      />
+      {!isStorePromo && (
+        <input ref={posterInputRef} type="file" accept="image/*" onChange={handlePosterUpload} className="hidden" />
+      )}
       <input
         ref={voiceInputRef}
         type="file"
@@ -413,7 +448,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
               Video Promo Studio
             </h2>
             <p className="text-[11px] text-zinc-500 mt-0.5">
-              Poster ke video vertikal 9:16 lengkap dengan narasi &amp; SFX
+              {isStorePromo ? 'Promosi toko Shopee dalam video vertikal 9:16' : 'Poster ke video vertikal 9:16 lengkap dengan narasi & SFX'}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -430,24 +465,39 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
         </div>
 
         <div className="p-4 space-y-5 flex-1 overflow-y-auto">
-          <div className="space-y-1.5">
-            <label htmlFor="video-template" className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Template Video
-            </label>
+          <fieldset className="space-y-2">
+            <legend className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Template Video</legend>
+            <div role="group" aria-label="Kategori template video" className="grid grid-cols-2 gap-1.5">
+              {TEMPLATE_CATEGORIES.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={templateCategory === id}
+                  disabled={isTemplateSwitchDisabled}
+                  onClick={() => setTemplateCategory(id)}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#151518] px-2 py-2 text-xs font-semibold text-zinc-400 transition hover:text-zinc-100 focus-visible:outline focus-visible:outline-[#e5b85b] disabled:opacity-60 aria-pressed:border-[#e5b85b]/50 aria-pressed:bg-[#e5b85b]/12 aria-pressed:text-[#f2d089]"
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
             <select
               id="video-template"
+              aria-label="Pilih template video"
+              aria-describedby="video-template-description"
               value={templateId}
-              onChange={(event) => setTemplateId(event.target.value)}
-              disabled={isExportingVideo || isGeneratingVoice || isMasteringVoice}
+              onChange={(event) => setTemplateChoices({ ...templateChoices, [templateCategory]: event.target.value })}
+              disabled={isTemplateSwitchDisabled}
               className="w-full rounded-lg border border-white/[0.12] bg-[#18181b] px-3 py-2 text-xs font-semibold text-zinc-100 focus:border-[#e5b85b]/60 focus:outline-none disabled:opacity-60"
             >
-              {VIDEO_TEMPLATES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              {templates.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select>
-            <p className="text-[11px] text-zinc-500">{selectedTemplate.description}</p>
-          </div>
+            <p id="video-template-description" className="text-[11px] text-zinc-500">{selectedTemplate.description}</p>
+          </fieldset>
 
           {/* 1. UPLOAD POSTER GAME */}
-          <section className="space-y-2.5">
+          <section hidden={isStorePromo} className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 1. Sumber Poster / Cover
@@ -545,7 +595,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
           </section>
 
           {/* 2. TEKS & PLATFORM */}
-          <section className="space-y-3 pt-4 border-t border-white/[0.07]">
+          <section hidden={isStorePromo} className="space-y-3 pt-4 border-t border-white/[0.07]">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 2. Detail Game &amp; Teks
@@ -763,11 +813,13 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
             )}
           </section>
 
+          {isStorePromo && <StorePromoControls videoProps={videoProps} updateProp={updateProp} showToast={showToast} />}
+
           {/* 3. AUDIO, BGM, SFX & VOICEOVER */}
           <section className="space-y-3 pt-4 border-t border-white/[0.07]">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                3. Audio &amp; Voiceover
+                {isStorePromo ? 'Audio & Voiceover' : '3. Audio & Voiceover'}
               </h3>
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
@@ -777,7 +829,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                 }`}
               >
                 {isAudioChecked ? <Check className="w-2.5 h-2.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />}
-                {isAudioChecked ? 'Siap' : 'Wajib'}
+                {isAudioChecked ? 'Siap' : (isStorePromo ? 'VO opsional' : 'Wajib')}
               </span>
             </div>
 
@@ -906,7 +958,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                       onClick={() => updateProp(scriptField, null)}
                       className="text-[11px] text-[#e5b85b] hover:underline"
                     >
-                      {isPurchaseGuide ? 'Sinkronkan Langkah' : 'Sinkronkan Judul'}
+                      {isStorePromo ? 'Sinkronkan Teks Toko' : isPurchaseGuide ? 'Sinkronkan Langkah' : 'Sinkronkan Judul'}
                     </button>
                   )}
                 </div>
@@ -964,12 +1016,8 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
         {/* EXPORT BUTTON STICKY FOOTER WITH 3-STEP CHECKLIST */}
         <div className="p-4 border-t border-white/[0.08] bg-[#111113] sticky bottom-0 space-y-2.5">
           {/* 3-Step Render Checklist */}
-          <div className="grid grid-cols-3 gap-1.5">
-            {[
-              { label: '1. Poster', done: isPosterChecked },
-              { label: '2. Detail', done: isDetailsChecked },
-              { label: '3. Audio VO', done: isAudioChecked },
-            ].map((item) => (
+          <div className={`grid gap-1.5 ${isStorePromo ? 'grid-cols-1' : 'grid-cols-3'}`}>
+            {checklist.map((item) => (
               <div
                 key={item.label}
                 className={`px-2 py-1.5 rounded-md border text-[10px] font-medium flex items-center justify-center gap-1 transition-colors ${
@@ -1002,7 +1050,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
             ) : !isReadyToRender ? (
               <>
                 <Download className="w-4 h-4" />
-                Lengkapi 3 Checklist untuk Render
+                {isStorePromo ? 'Lengkapi Detail Toko' : 'Lengkapi 3 Checklist untuk Render'}
               </>
             ) : (
               <>

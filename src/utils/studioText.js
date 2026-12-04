@@ -30,8 +30,11 @@ const TEXT_FIELDS = {
     groups: { screenshots: ['title'] }
   },
   video: {
-    fields: ['badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText', 'shopName', 'purchaseHeadline', 'purchaseCta'],
-    groups: { features: ['topText', 'mainText', 'bottomText'], purchaseSteps: ['title', 'detail'] }
+    fields: [
+      'badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText',
+      'shopName', 'purchaseHeadline', 'purchaseCta', 'storeName', 'storeHandle', 'storeHeadline', 'storeCta'
+    ],
+    groups: { features: ['topText', 'mainText', 'bottomText'], purchaseSteps: ['title', 'detail'], storeHighlights: ['title', 'detail'] }
   }
 };
 

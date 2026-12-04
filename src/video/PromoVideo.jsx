@@ -3,9 +3,13 @@ import { AbsoluteFill, Easing, Img, Sequence, interpolate, useCurrentFrame, useV
 import { Audio } from '@remotion/media';
 import { BadgeCheck, CreditCard, Search, ShoppingBag, ShoppingCart } from 'lucide-react';
 import JagoPromoVideo, { DEFAULT_VIDEO_PROPS } from './JagoPromoVideo';
+import { PaperCut, ShopOrbit, ShopTicket, SignalDrop } from './OriginalPromos';
+import PaperCollagePromo from './PaperCollagePromo';
+import { GameAdmitTicket, ShopeeShoppingTicket } from './TicketPromos';
 import {
   CLASSIC_VIDEO_TEMPLATE,
   DEFAULT_PURCHASE_TEXT,
+  DEFAULT_STORE_TEXT,
   SHOPEE_OUTRO_START,
   SHOPEE_VIDEO_TEMPLATE,
   VIDEO_TEMPLATES,
@@ -288,6 +292,16 @@ const NEW_LAYOUTS = {
   'arcade-rush': ArcadeRush,
   'game-spotlight': GameSpotlight,
   [SHOPEE_VIDEO_TEMPLATE]: ShopeeGuide,
+  'signal-drop': SignalDrop,
+  'paper-cut': PaperCut,
+  'shopee-shop-ticket': ShopTicket,
+  'shopee-shop-orbit': ShopOrbit,
+  'zine-blitz': PaperCollagePromo,
+  'sticker-stack': PaperCollagePromo,
+  'shopee-shop-scrapbook': PaperCollagePromo,
+  'shopee-shop-stickers': PaperCollagePromo,
+  'game-admit-ticket': GameAdmitTicket,
+  'shopee-shopping-ticket': ShopeeShoppingTicket,
 };
 
 function PromoAudio({ props, soundtrack }) {
@@ -327,7 +341,7 @@ function PromoAudio({ props, soundtrack }) {
 }
 
 export default function PromoVideo(incomingProps) {
-  const props = { ...DEFAULT_VIDEO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...incomingProps };
+  const props = { ...DEFAULT_VIDEO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_STORE_TEXT, ...incomingProps };
   const Layout = NEW_LAYOUTS[props.videoTemplate];
   if (!Layout || props.videoTemplate === CLASSIC_VIDEO_TEMPLATE) return <JagoPromoVideo {...incomingProps} />;
   const { soundtrack } = VIDEO_TEMPLATES.find(({ id }) => id === props.videoTemplate);
