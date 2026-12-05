@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {
   NvidiaRtxBadge,
   AmdRyzenBadge,
@@ -117,6 +117,15 @@ const T4_RATIO_CONFIG = {
   }
 };
 
+function preserveSingleLineTitle(title) {
+  // The exporter freezes the plaque width. A fallback font must not add a line
+  // to a title that fit when the preview was laid out.
+  title.style.whiteSpace = '';
+  const text = title.ownerDocument.createRange();
+  text.selectNodeContents(title);
+  if (text.getClientRects().length === 1) title.style.whiteSpace = 'nowrap';
+}
+
 function SpecPanel({
   type,
   specData,
@@ -216,6 +225,17 @@ export default function Template4Requirements({
   const isRetro = t4Data.themeStyle === 'retroStripes';
   const ratio = t4Data?.aspectRatio || '1:1';
   const cfg = T4_RATIO_CONFIG[ratio] || T4_RATIO_CONFIG['1:1'];
+  const titleRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    let active = true;
+    preserveSingleLineTitle(title);
+    title.ownerDocument.fonts?.ready.then(() => {
+      if (active) preserveSingleLineTitle(title);
+    });
+    return () => { active = false; };
+  }, [t4Data.gameTitle, isRetro, ratio]);
 
   const primaryDerived = getDerivedColors(t4Data.colors?.primary || { r: 223, g: 189, b: 112 });
   const minSpecRgb = t4Data.colors?.minSpec || { r: 6, g: 182, b: 212 };
@@ -329,9 +349,9 @@ export default function Template4Requirements({
             </div>
 
             {/* Game Title Plaque */}
-            <div className="flex flex-col items-center">
+            <div className="flex min-w-0 flex-col items-center">
               <div
-                className={`${cfg.plaquePad} rounded-xl text-center shadow-lg transition ${
+                className={`${cfg.plaquePad} max-w-full rounded-xl text-center shadow-lg transition ${
                   isRetro
                     ? 'bg-slate-950 text-amber-300 border-2 border-slate-900'
                     : 'gold-metallic-rim p-[2px]'
@@ -342,12 +362,14 @@ export default function Template4Requirements({
                   style={isRetro ? {} : { borderColor: `${primaryDerived.base}55` }}
                 >
                   <span
+                    ref={titleRef}
                     contentEditable
                     suppressContentEditableWarning
+                    onInput={(event) => preserveSingleLineTitle(event.currentTarget)}
                     onBlur={(e) =>
                       setT4Data({ ...t4Data, gameTitle: e.currentTarget.textContent })
                     }
-                    className={`font-luxury font-black ${cfg.titleTextClass} tracking-[0.08em] uppercase outline-none cursor-text ${
+                    className={`font-luxury font-black ${cfg.titleTextClass} [overflow-wrap:anywhere] tracking-[0.08em] uppercase outline-none cursor-text ${
                       isRetro ? `text-amber-300 font-pixel ${cfg.retroTitleTextClass}` : 'gold-3d-heading'
                     }`}
                   >
