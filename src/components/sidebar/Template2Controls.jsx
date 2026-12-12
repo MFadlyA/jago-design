@@ -1,6 +1,8 @@
 import React from 'react';
 import { Upload } from 'lucide-react';
-import { PRESET_GAMES, DEFAULT_ENSHROUDED_SVG_DATA } from '../../constants/gamePresets';
+import { PRESET_GAMES } from '../../constants/gamePresets';
+import { INITIAL_SHOWCASE_PS, INITIAL_TEMPLATE_2 } from '../../constants/templateDefaults';
+import { SHOWCASE_PLATFORM_LABELS } from '../../constants/showcasePlatforms';
 import AspectRatioSelector from '../common/AspectRatioSelector';
 import ShowcaseBundleControls from './ShowcaseBundleControls';
 
@@ -10,17 +12,47 @@ const INPUT_CLASS =
 export function Template2ImagesControls({
   t2Data,
   setT2Data,
+  showcaseMode,
   selectedSlot,
   setSelectedSlot,
   triggerSlotUpload,
   showToast
 }) {
+  const isPs = showcaseMode === 'showcasePs';
+  const defaultCover = isPs ? INITIAL_SHOWCASE_PS : INITIAL_TEMPLATE_2;
+  const availablePlatforms = Object.keys(defaultCover.platforms);
+
   return (
     <div className="space-y-5">
       <AspectRatioSelector
         currentRatio={t2Data.aspectRatio || '1:1'}
         onSelectRatio={(ratio) => setT2Data({ ...t2Data, aspectRatio: ratio })}
       />
+
+      <fieldset className="min-w-0 border-t border-white/[0.07] pt-2.5">
+        <legend className="pr-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Logo Platform
+        </legend>
+        <div className="grid grid-cols-2 gap-1.5">
+          {availablePlatforms.map((platform) => (
+            <label key={platform} className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/[0.08] bg-[#18181b] px-2.5 py-2 text-xs text-zinc-200">
+              <input
+                type="checkbox"
+                checked={Boolean(t2Data.platforms[platform])}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setT2Data((current) => ({
+                    ...current,
+                    platforms: { ...current.platforms, [platform]: checked }
+                  }));
+                }}
+                className="h-4 w-4 shrink-0 cursor-pointer accent-[#e5b85b]"
+              />
+              {SHOWCASE_PLATFORM_LABELS[platform]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       {t2Data.bundleCount ? (
         <ShowcaseBundleControls
@@ -75,9 +107,9 @@ export function Template2ImagesControls({
                 onClick={() =>
                   setT2Data({
                     ...t2Data,
-                    gameCover: DEFAULT_ENSHROUDED_SVG_DATA,
-                    gameTitle: 'ENSHROUDED',
-                    gameSubtitle: 'SURVIVAL ACTION RPG',
+                    gameCover: defaultCover.gameCover,
+                    gameTitle: defaultCover.gameTitle,
+                    gameSubtitle: defaultCover.gameSubtitle,
                     coverZoom: 1,
                     coverX: 0,
                     coverY: 0
@@ -85,7 +117,7 @@ export function Template2ImagesControls({
                 }
                 className="w-full py-1.5 px-3 rounded-lg bg-[#161619] hover:bg-[#1e1e22] text-zinc-400 hover:text-zinc-200 border border-white/[0.07] text-xs font-medium transition-colors"
               >
-                Kembalikan ke Enshrouded
+                {isPs ? 'Kembalikan Cover Bawaan' : 'Kembalikan ke Enshrouded'}
               </button>
             </div>
           </div>
@@ -196,7 +228,9 @@ export function Template2ImagesControls({
   );
 }
 
-export function Template2TextsControls({ t2Data, setT2Data }) {
+export function Template2TextsControls({ t2Data, setT2Data, showcaseMode }) {
+  const isPs = showcaseMode === 'showcasePs';
+
   return (
     <div className="space-y-5">
       <section className="space-y-3">
@@ -205,7 +239,7 @@ export function Template2TextsControls({ t2Data, setT2Data }) {
         </h3>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-zinc-400 block mb-1">Plakat Atas</label>
+            <label className="text-[11px] text-zinc-400 block mb-1">{isPs ? 'Label Platform' : 'Plakat Atas'}</label>
             <input
               type="text"
               value={t2Data.topPlaque}
@@ -214,7 +248,7 @@ export function Template2TextsControls({ t2Data, setT2Data }) {
             />
           </div>
           <div>
-            <label className="text-[11px] text-zinc-400 block mb-1">Judul Poster</label>
+            <label className="text-[11px] text-zinc-400 block mb-1">{isPs ? 'Teks Pengantar' : 'Judul Poster'}</label>
             <input
               type="text"
               value={t2Data.mainTitle}

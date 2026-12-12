@@ -27,10 +27,15 @@ import SidebarPresetsTab from './SidebarPresetsTab';
 
 const TEMPLATE_META = {
   template1: { name: 'Katalog 4 Game', hint: 'Atur rasio, cover game, dan teks katalog' },
-  template2: { name: 'Single Showcase', hint: 'Highlight satu game utama dan fitur unggulan' },
   template3: { name: 'Q & A Info', hint: 'Kelola daftar pertanyaan dan informasi garansi' },
   template4: { name: 'Spesifikasi PC', hint: 'Atur spek minimum dan rekomendasi game' },
   template5: { name: 'Gameplay Galeri', hint: 'Tampilkan empat screenshot gameplay' }
+};
+
+const SHOWCASE_META = {
+  template2: { name: 'Single Showcase', hint: 'Highlight satu game utama dan fitur unggulan' },
+  showcaseBundle: { name: 'Bundle Showcase', hint: 'Susun paket berisi 2–10 game' },
+  showcasePs: { name: 'PS Showcase', hint: 'Tampilkan satu game PlayStation' }
 };
 
 export default function AppSidebar({
@@ -48,6 +53,7 @@ export default function AppSidebar({
   setT1Data,
   t2Data,
   setT2Data,
+  showcaseMode,
   onSelectShowcaseMode,
   t3Data,
   setT3Data,
@@ -63,9 +69,9 @@ export default function AppSidebar({
   showParticles,
   setShowParticles
 }) {
-  const isBundle = activeTemplate === 'template2' && Boolean(t2Data.bundleCount);
-  const meta = isBundle
-    ? { name: 'Bundle Showcase', hint: 'Susun paket berisi 2–10 game' }
+  const isBundle = activeTemplate === 'template2' && showcaseMode === 'showcaseBundle';
+  const meta = activeTemplate === 'template2'
+    ? SHOWCASE_META[showcaseMode]
     : TEMPLATE_META[activeTemplate] || TEMPLATE_META.template1;
 
   return (
@@ -85,16 +91,16 @@ export default function AppSidebar({
         </div>
 
         {activeTemplate === 'template2' && (
-          <div role="group" aria-label="Mode Showcase" className="grid grid-cols-2 gap-1">
-            {['Single Showcase', 'Bundle Showcase'].map((label, index) => (
+          <div role="group" aria-label="Mode Showcase" className="grid grid-cols-3 gap-1">
+            {Object.entries(SHOWCASE_META).map(([mode, { name }]) => (
               <button
-                key={label}
+                key={mode}
                 type="button"
-                aria-pressed={isBundle === Boolean(index)}
-                onClick={() => onSelectShowcaseMode(Boolean(index))}
+                aria-pressed={showcaseMode === mode}
+                onClick={() => onSelectShowcaseMode(mode)}
                 className="rounded-md border border-white/[0.08] px-2 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100 aria-pressed:border-[#e5b85b]/45 aria-pressed:bg-[#e5b85b]/10 aria-pressed:text-[#f2d089]"
               >
-                {label}
+                {name}
               </button>
             ))}
           </div>
@@ -158,6 +164,7 @@ export default function AppSidebar({
               <Template2ImagesControls
                 t2Data={t2Data}
                 setT2Data={setT2Data}
+                showcaseMode={showcaseMode}
                 selectedSlot={selectedSlot}
                 setSelectedSlot={setSelectedSlot}
                 triggerSlotUpload={triggerSlotUpload}
@@ -216,6 +223,7 @@ export default function AppSidebar({
               <Template2TextsControls
                 t2Data={t2Data}
                 setT2Data={setT2Data}
+                showcaseMode={showcaseMode}
               />
             ) : activeTemplate === 'template3' ? (
               <Template3TextsControls

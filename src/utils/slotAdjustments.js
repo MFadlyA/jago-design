@@ -215,7 +215,7 @@ export const getSlotAdjustmentConfig = (
     }
     if (type === 'logo') {
       return {
-        label: 'Logo Brand (Single Showcase)',
+        label: 'Logo Brand (Showcase)',
         zoom: t2Data.logoZoom ?? 1,
         x: t2Data.logoX ?? 0,
         y: t2Data.logoY ?? 0,
@@ -233,7 +233,7 @@ export const getSlotAdjustmentConfig = (
     }
     if (type === 'bgOverlay') {
       return {
-        label: 'Background Kustom (T2)',
+        label: 'Latar Kustom (Showcase)',
         zoom: t2Data.bgZoom ?? 1,
         x: t2Data.bgX ?? 0,
         y: t2Data.bgY ?? 0,

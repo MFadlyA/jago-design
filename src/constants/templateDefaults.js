@@ -1,5 +1,6 @@
 import { DEFAULT_TEMPLATE_COLORS } from '../utils/colorUtils';
 import { DEFAULT_ENSHROUDED_SVG_DATA, PRESET_GAMES } from './gamePresets';
+import { SHOWCASE_PLATFORM_LABELS } from './showcasePlatforms';
 
 // ============================================================================
 // INITIAL DATA STATE FOR TEMPLATE 1 & TEMPLATE 2
@@ -143,3 +144,19 @@ export const INITIAL_SHOWCASE_BUNDLE = {
   }))
 };
 
+export const INITIAL_SHOWCASE_PS = {
+  ...INITIAL_TEMPLATE_2,
+  colors: { ...DEFAULT_TEMPLATE_COLORS.showcasePs },
+  topPlaque: 'PLAYSTATION',
+  gameTitle: 'CYBERPUNK 2077',
+  gameSubtitle: 'OPEN WORLD ACTION RPG',
+  gameCover: `${import.meta.env.BASE_URL}video/artwork.png`,
+  cardGlowColor: '#5b8ee0',
+  platforms: Object.fromEntries(Object.keys(SHOWCASE_PLATFORM_LABELS).map((platform) => [platform, platform === 'ps5'])),
+  features: [
+    { ...INITIAL_TEMPLATE_2.features[0], text: 'GAME ORIGINAL' },
+    INITIAL_TEMPLATE_2.features[1],
+    { ...INITIAL_TEMPLATE_2.features[2], text: 'BANTUAN PEMASANGAN' },
+    INITIAL_TEMPLATE_2.features[3]
+  ]
+};

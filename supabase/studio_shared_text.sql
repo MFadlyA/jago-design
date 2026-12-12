@@ -2,12 +2,16 @@
 begin;
 
 create table if not exists public.studio_shared_text (
-  template_key text primary key check (
-    template_key in ('template1', 'template2', 'showcaseBundle', 'template3', 'template4', 'template5', 'video')
-  ),
+  template_key text primary key,
   content jsonb not null check (jsonb_typeof(content) = 'object'),
   revision bigint not null default 1 check (revision > 0)
 );
+
+alter table public.studio_shared_text
+  drop constraint if exists studio_shared_text_template_key_check,
+  add constraint studio_shared_text_template_key_check check (
+    template_key in ('template1', 'template2', 'showcaseBundle', 'showcasePs', 'template3', 'template4', 'template5', 'video')
+  );
 
 alter table public.studio_shared_text enable row level security;
 revoke all on table public.studio_shared_text from public, anon, authenticated;

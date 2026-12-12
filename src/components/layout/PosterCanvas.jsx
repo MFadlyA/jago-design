@@ -2,6 +2,7 @@ import React from 'react';
 import CanvasToolbar from './CanvasToolbar';
 import Template1Catalog from '../templates/Template1Catalog';
 import Template2Showcase from '../templates/Template2Showcase';
+import TemplatePsShowcase from '../templates/TemplatePsShowcase';
 import Template3QA from '../Template3QA';
 import Template4Requirements from '../Template4Requirements';
 import Template5Screenshots from '../Template5Screenshots';
@@ -13,6 +14,7 @@ export default function PosterCanvas({
   zoom,
   setZoom,
   activeTemplate,
+  showcaseMode,
   posterTheme,
   artboardCssVars,
   t1Data,
@@ -33,6 +35,8 @@ export default function PosterCanvas({
   selectedSlot,
   setSelectedSlot
 }) {
+  const Showcase = showcaseMode === 'showcasePs' ? TemplatePsShowcase : Template2Showcase;
+
   return (
     <main className="flex-1 canvas-grid-bg relative overflow-auto flex flex-col items-center justify-start p-4 sm:p-6 min-h-[calc(100vh-3.5rem)]">
       {/* Floating Canvas Controls Bar */}
@@ -74,7 +78,8 @@ export default function PosterCanvas({
             setSelectedSlot={setSelectedSlot}
           />
         ) : activeTemplate === 'template2' ? (
-          <Template2Showcase
+          <Showcase
+            key={showcaseMode}
             t2Data={t2Data}
             setT2Data={setT2Data}
             posterRef={posterRef}

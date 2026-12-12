@@ -110,9 +110,9 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     t2Data,
     setT2Data,
     singleShowcase,
-    bundleShowcase,
-    isBundleShowcase,
-    setIsBundleShowcase,
+    showcaseData,
+    showcaseMode,
+    setShowcaseMode,
     t3Data,
     setT3Data,
     t4Data,
@@ -146,12 +146,11 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     activeAdjustments
   } = useSlotUpload(templateData, showToast);
 
-  const selectShowcaseMode = (isBundle) => {
-    if (isBundle === isBundleShowcase) return;
-    const showcase = isBundle ? bundleShowcase : singleShowcase;
-    setIsBundleShowcase(isBundle);
+  const selectShowcaseMode = (mode) => {
+    if (mode === showcaseMode) return;
+    setShowcaseMode(mode);
     setSelectedSlot(null);
-    setZoom(getFitZoomForRatio('template2', showcase.aspectRatio));
+    setZoom(getFitZoomForRatio('template2', showcaseData[mode].aspectRatio));
   };
 
   const {
@@ -162,6 +161,7 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     handleDownloadPosterUnder2MB
   } = usePosterExport({
     activeTemplate,
+    showcaseMode,
     t1Data,
     t2Data,
     t3Data,
@@ -170,9 +170,8 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     showToast
   });
 
-  const posterDraftKey = activeTemplate === 'template2' && isBundleShowcase
-    ? 'showcaseBundle'
-    : activeTemplate;
+  const posterDraftKey = activeTemplate === 'template2' ? showcaseMode : activeTemplate;
+  const isBundleShowcase = showcaseMode === 'showcaseBundle';
   const activePoster = { template1: t1Data, template2: t2Data, template3: t3Data, template4: t4Data, template5: t5Data }[activeTemplate];
 
   return (
@@ -263,6 +262,7 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
             setT1Data={setT1Data}
             t2Data={t2Data}
             setT2Data={setT2Data}
+            showcaseMode={showcaseMode}
             onSelectShowcaseMode={selectShowcaseMode}
             t3Data={t3Data}
             setT3Data={setT3Data}
@@ -286,6 +286,7 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
             zoom={zoom}
             setZoom={setZoom}
             activeTemplate={activeTemplate}
+            showcaseMode={showcaseMode}
             posterTheme={posterTheme}
             artboardCssVars={artboardCssVars}
             t1Data={t1Data}

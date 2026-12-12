@@ -3,6 +3,10 @@ import { VIDEO_SCRIPT_FIELDS } from '../video/videoTemplates';
 
 const RIBBON = ['ribbonLine1', 'ribbonLine2'];
 const SHOWCASE = ['topPlaque', 'mainTitle', 'bannerText', ...RIBBON];
+const SINGLE_SHOWCASE_TEXT = {
+  fields: [...SHOWCASE, 'gameTitle', 'gameSubtitle'],
+  groups: { features: ['text', 'highlight'] }
+};
 const SPECS = ['title', 'os', 'processor', 'memory', 'graphics', 'directx', 'network', 'storage'];
 const QA = ['question', 'answer'];
 
@@ -12,10 +16,8 @@ const TEXT_FIELDS = {
     fields: ['mainTitle', 'subTitle', 'collectionTitle', 'whyTitle', 'bannerText', 'footerText', ...RIBBON],
     groups: { categories: ['line1', 'line2'], features: ['text'] }
   },
-  template2: {
-    fields: [...SHOWCASE, 'gameTitle', 'gameSubtitle'],
-    groups: { features: ['text', 'highlight'] }
-  },
+  template2: SINGLE_SHOWCASE_TEXT,
+  showcasePs: SINGLE_SHOWCASE_TEXT,
   showcaseBundle: {
     fields: SHOWCASE,
     groups: { features: ['text', 'highlight'], bundleGames: ['title'] }

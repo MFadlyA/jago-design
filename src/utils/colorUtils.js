@@ -110,6 +110,11 @@ export const DEFAULT_TEMPLATE_COLORS = {
     cardGlow: { r: 56, g: 189, b: 248 }, // #38bdf8 (Sky Cyan Glow)
     background: { r: 9, g: 13, b: 22 }   // #090d16
   },
+  showcasePs: {
+    primary: { r: 221, g: 189, b: 123 },
+    cardGlow: { r: 91, g: 142, b: 224 },
+    background: { r: 11, g: 18, b: 32 }
+  },
   template3: {
     primary: { r: 223, g: 189, b: 112 }, // #dfbd70
     mesh: { r: 56, g: 189, b: 248 },     // #38bdf8 (Wireframe mesh accent)

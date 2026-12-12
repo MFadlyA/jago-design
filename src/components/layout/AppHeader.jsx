@@ -26,7 +26,7 @@ const TEMPLATE_TABS = [
     id: 'template2',
     icon: Gamepad2,
     shortLabel: 'Showcase',
-    fullLabel: 'Single Showcase',
+    fullLabel: 'Showcase',
     defaultSlot: { template: 't2', type: 'cover' },
     fallbackZoom: 0.74
   },
