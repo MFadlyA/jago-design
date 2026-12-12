@@ -120,6 +120,7 @@ async function synthesizeEdgeTts(text, voice, rate, pitch) {
     throw new Error(`Edge TTS WebSocket upgrade failed (status ${resp.status})`);
   }
 
+  ws.binaryType = 'arraybuffer';
   ws.accept();
 
   const audioDelim = new TextEncoder().encode('Path:audio\r\n');
