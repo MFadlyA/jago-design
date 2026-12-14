@@ -12,6 +12,7 @@ import {
   Shield,
   LogOut
 } from 'lucide-react';
+import LogoDownloadButton from './LogoDownloadButton';
 
 const TEMPLATE_TABS = [
   {
@@ -90,7 +91,7 @@ export default function AppHeader({
   return (
     <header className="min-h-[3.5rem] xl:h-14 border-b border-white/[0.08] bg-[#111113]/95 backdrop-blur-md px-4 lg:px-5 py-2 xl:py-0 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-40">
       {/* Brand Mark */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="relative flex items-center gap-2.5 shrink-0">
         <div className="w-8 h-8 rounded-lg bg-[#1a1a1e] border border-white/[0.1] flex items-center justify-center shrink-0">
           <Gamepad2 className="w-4 h-4 text-[#e5b85b]" />
         </div>
@@ -102,6 +103,7 @@ export default function AppHeader({
             {currentProfile ? `@${currentProfile.username}` : 'Poster & Video Editor'}
           </p>
         </div>
+        <LogoDownloadButton showToast={showToast} />
       </div>
 
       {/* Template Switcher */}
