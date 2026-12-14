@@ -88,7 +88,7 @@ const INITIAL_PROMO_PROPS = {
 const INITIAL_STUDIO_PROPS = { ...INITIAL_PROMO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_STORE_TEXT, ...DEFAULT_VIDEO_SCRIPTS };
 
 function getDefaultScript(template, videoProps, fullGameTitle) {
-  if (template.kind === 'store') return template.buildScript(videoProps);
+  if (template.kind === 'store' || template.storyStyle) return template.buildScript(videoProps);
   if (template.id === SHOPEE_VIDEO_TEMPLATE) {
     return buildPurchaseScript(fullGameTitle, videoProps.shopName, videoProps.purchaseSteps, videoProps.purchaseCta);
   }
@@ -124,8 +124,9 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const isClassic = templateId === CLASSIC_VIDEO_TEMPLATE;
   const isPurchaseGuide = templateId === SHOPEE_VIDEO_TEMPLATE;
   const isStorePromo = selectedTemplate.kind === 'store';
+  const animateMouth = Boolean(selectedTemplate.animeTheme || selectedTemplate.storyStyle);
   const selectedVoice = voiceSelections[templateId] ?? selectedTemplate.voiceId;
-  const minimumDuration = isPurchaseGuide ? SHOPEE_MIN_DURATION : PROMO_DURATION;
+  const minimumDuration = isPurchaseGuide ? SHOPEE_MIN_DURATION : selectedTemplate.minimumDuration ?? PROMO_DURATION;
   const { scriptField, delivery, voiceProfile } = selectedTemplate;
   const isScriptCustom = videoProps[scriptField] !== null;
   const fullGameTitle = [videoProps.gameTitle, videoProps.gameSubtitle].filter(Boolean).join(' ').trim();
@@ -135,11 +136,15 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
   const needsNewVoice = !isClassic && generatedFor
     && (generatedFor.text !== narrationScript.trim() || generatedFor.voice !== selectedVoice);
   const voiceTrack = needsNewVoice ? undefined : storedVoiceTrack;
-  const durationInFrames = Math.max(minimumDuration, voiceTrack?.durationInFrames ?? 0);
+  const durationWithVoice = (frames) => Math.max(selectedTemplate.storyStyle && frames ? PROMO_DURATION : minimumDuration, frames ?? 0);
+  const durationInFrames = durationWithVoice(voiceTrack?.durationInFrames);
   const renderProps = {
     ...videoProps,
     videoTemplate: templateId,
     narrationUrl: voiceTrack?.url ?? (isClassic ? videoProps.narrationUrl : null),
+    mouthTrack: voiceTrack?.mouthTrack,
+    narrationDurationSec: voiceTrack?.durationSec,
+    storyCaptionScript: selectedTemplate.storyStyle ? narrationScript : undefined,
   };
   const saveVideoText = () => onSaveText(collectStudioText('video', videoProps), revision);
 
@@ -182,13 +187,13 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
     }));
   };
 
-  const setVoiceTrack = (url, label, durationSec, generatedFor) => {
+  const setVoiceTrack = ({ url, label, durationSec, generatedFor, mouthTrack }) => {
     const frames = durationSec ? Math.ceil((durationSec + 0.8) * 30) : durationInFrames;
     setVoiceTracks((current) => ({
       ...current,
-      [templateId]: { url, label, durationInFrames: frames, generatedFor },
+      [templateId]: { url, label, durationInFrames: frames, durationSec, generatedFor, mouthTrack },
     }));
-    return Math.max(minimumDuration, frames);
+    return durationWithVoice(frames);
   };
 
   const resetVideo = () => {
@@ -300,7 +305,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
 
   // Auto-Generate Voiceover via Gemini AI TTS (browser direct) or /api/tts + Studio Mastering
   const handleGenerateVoiceover = async () => {
-    if (isGeneratingVoice) return;
+    if (isGeneratingVoice || isMasteringVoice) return;
     const text = narrationScript.trim();
     if (!text) {
       showToast('Isi naskah voiceover terlebih dahulu.');
@@ -310,22 +315,24 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
     setIsGeneratingVoice(true);
     setNeedsKeyHint(false);
     try {
-      const { audioUrl, durationSec, engine } = await generateDynamicVoiceover({
+      const { audioUrl, durationSec, engine, mouthTrack } = await generateDynamicVoiceover({
         text,
         voiceOption: selectedVoice,
         apiKey: geminiApiKey,
         delivery,
         template: voiceProfile ?? templateId,
+        animateMouth,
       });
 
       // Otomatis sesuaikan durasi video agar VO selesai tuntas + 0.8 detik jeda penutup
       const titleTag = isStorePromo ? videoProps.storeName : (fullGameTitle || 'Game');
-      const syncedFrames = setVoiceTrack(
-        audioUrl,
-        `${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`,
+      const syncedFrames = setVoiceTrack({
+        url: audioUrl,
+        label: `${engine} — ${titleTag} (${durationSec.toFixed(1)}d)`,
         durationSec,
-        { text, voice: selectedVoice }
-      );
+        generatedFor: { text, voice: selectedVoice },
+        mouthTrack,
+      });
       updateProp('enableNarration', true);
       showToast(`VO "${titleTag}" siap! Durasi video otomatis disesuaikan ke ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
@@ -349,18 +356,20 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
+    if (isGeneratingVoice || isMasteringVoice) return;
 
     setIsMasteringVoice(true);
     try {
-      const { url: masteredUrl, durationSec } = await masterAudioFileInBrowser(file);
-      const syncedFrames = setVoiceTrack(masteredUrl, `${file.name} (${durationSec.toFixed(1)}d)`, durationSec);
+      const { url, durationSec, mouthTrack } = await masterAudioFileInBrowser(file, { animateMouth });
+      const syncedFrames = setVoiceTrack({ url, label: `${file.name} (${durationSec.toFixed(1)}d)`, durationSec, mouthTrack });
       updateProp('enableNarration', true);
       showToast(`Voiceover di-mastering! Durasi video otomatis jadi ${(syncedFrames / 30).toFixed(1)} detik.`);
     } catch (err) {
       console.error(err);
       const fallbackUrl = URL.createObjectURL(file);
-      setVoiceTrack(fallbackUrl, file.name);
-      showToast('Voiceover dipasang!');
+      setVoiceTrack({ url: fallbackUrl, label: file.name });
+      updateProp('enableNarration', true);
+      showToast(animateMouth ? 'Audio dipasang. Gunakan WAV atau MP3 yang bisa dibaca browser untuk mengaktifkan gerak mulut.' : 'Voiceover dipasang!');
     } finally {
       setIsMasteringVoice(false);
     }
@@ -903,6 +912,12 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                 </span>
               </div>
 
+              {animateMouth && (
+                <p className="text-[11px] text-zinc-400">
+                  Buat suara karakter atau unggah rekaman. Mulut maskot akan mengikuti audionya.
+                </p>
+              )}
+
               {/* Voice Character Selector */}
               <div className="grid grid-cols-1 gap-1 bg-[#0b0b0d] p-1 rounded-lg border border-white/[0.07]">
                 {VOICE_OPTIONS.map((v) => (
@@ -974,7 +989,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
               <button
                 type="button"
                 onClick={handleGenerateVoiceover}
-                disabled={isGeneratingVoice}
+                disabled={isGeneratingVoice || isMasteringVoice}
                 className="w-full py-2 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
               >
                 {isGeneratingVoice ? (
@@ -985,7 +1000,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
                 ) : (
                   <>
                     <Mic className="w-3.5 h-3.5" />
-                    Generate VO Otomatis
+                    {animateMouth ? 'Buat Suara Karakter' : 'Generate VO Otomatis'}
                   </>
                 )}
               </button>
@@ -994,7 +1009,7 @@ export default function VideoStudioWorkspace({ t2Data, showToast, savedText, onS
               <button
                 type="button"
                 onClick={() => voiceInputRef.current?.click()}
-                disabled={isMasteringVoice}
+                disabled={isMasteringVoice || isGeneratingVoice}
                 className="w-full py-1.5 px-3 rounded-lg bg-[#1d1d21] hover:bg-[#26262b] border border-white/[0.08] text-zinc-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
               >
                 {isMasteringVoice ? (

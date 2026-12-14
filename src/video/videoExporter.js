@@ -3,6 +3,7 @@ import { PROMO_DURATION, DEFAULT_VIDEO_PROPS } from './JagoPromoVideo';
 import PromoVideo from './PromoVideo';
 import { CLASSIC_VIDEO_TEMPLATE } from './videoTemplates';
 import { loadImageElement } from './posterAnalyzer';
+import { buildMouthTrack } from './voiceMouth';
 
 function easeOutBack(t) {
   const c = Math.max(0, Math.min(1, t));
@@ -98,11 +99,10 @@ const SVG_ASSETS = {
 /**
  * Broadcast Vocal Mastering in Browser using Web Audio API
  */
-export async function masterAudioFileInBrowser(file) {
+export async function masterAudioFileInBrowser(file, { animateMouth = false } = {}) {
   const arrayBuffer = await file.arrayBuffer();
   const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const decoded = await tempCtx.decodeAudioData(arrayBuffer);
-  await tempCtx.close();
+  const decoded = await tempCtx.decodeAudioData(arrayBuffer).finally(() => tempCtx.close());
 
   const offline = new OfflineAudioContext(2, decoded.length, decoded.sampleRate);
   const src = offline.createBufferSource();
@@ -143,10 +143,12 @@ export async function masterAudioFileInBrowser(file) {
 
   src.start(0);
   const rendered = await offline.startRendering();
+  const mouthTrack = animateMouth ? buildMouthTrack(rendered) : undefined;
   const wavBlob = audioBufferToWavBlob(rendered);
   return {
     url: URL.createObjectURL(wavBlob),
     durationSec: rendered.duration,
+    mouthTrack,
   };
 }
 

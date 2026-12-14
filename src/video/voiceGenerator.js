@@ -136,7 +136,7 @@ async function generateWithBackendApi(text, edgeVoiceId, delivery) {
  * 2. Without a configured shared key, use the existing personal key or /api/tts.
  * 3. Applies Broadcast Studio Mastering (EQ + Compressor) to the result.
  */
-export async function generateDynamicVoiceover({ text, voiceOption, apiKey, delivery, template = 'classic' }) {
+export async function generateDynamicVoiceover({ text, voiceOption, apiKey, delivery, template = 'classic', animateMouth = false }) {
   const effectiveKey = (apiKey || import.meta.env.VITE_GEMINI_API_KEY || '').trim();
   const selected = VOICE_OPTIONS.find((v) => v.id === voiceOption) || VOICE_OPTIONS[0];
 
@@ -164,10 +164,11 @@ export async function generateDynamicVoiceover({ text, voiceOption, apiKey, deli
     }
   }
 
-  const { url: masteredUrl, durationSec } = await masterAudioFileInBrowser(rawBlob);
+  const { url: masteredUrl, durationSec, mouthTrack } = await masterAudioFileInBrowser(rawBlob, { animateMouth });
   return {
     audioUrl: masteredUrl,
     durationSec,
+    mouthTrack,
     engine,
     voiceLabel: selected.label,
   };

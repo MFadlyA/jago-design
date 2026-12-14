@@ -1,3 +1,6 @@
+import { ANIME_PROMO_TEMPLATES } from './animePromoTemplates';
+import { REFERENCE_PROMO_TEMPLATES } from './referencePromoTemplates';
+
 export const CLASSIC_VIDEO_TEMPLATE = 'classic';
 export const SHOPEE_VIDEO_TEMPLATE = 'shopee-guide';
 
@@ -265,6 +268,8 @@ export const VIDEO_TEMPLATES = [
     buildScript: ({ storeName, storeHighlights, storeCta }) =>
       `Ada undangan buat kamu! Mampir ke ${storeName} di Shopee. ${featureLine(storeHighlights.map(({ detail }) => detail.trim()).filter(Boolean), 'Lihat etalase kami')}. ${storeCta}.`,
   },
+  ...ANIME_PROMO_TEMPLATES,
+  ...REFERENCE_PROMO_TEMPLATES,
 ];
 
 export const VIDEO_TEMPLATE_GROUPS = {

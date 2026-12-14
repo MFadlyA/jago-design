@@ -2,9 +2,11 @@ import React from 'react';
 import { AbsoluteFill, Easing, Img, Sequence, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Audio } from '@remotion/media';
 import { BadgeCheck, CreditCard, Search, ShoppingBag, ShoppingCart } from 'lucide-react';
+import AnimePromo from './AnimePromo';
 import JagoPromoVideo, { DEFAULT_VIDEO_PROPS } from './JagoPromoVideo';
 import { PaperCut, ShopOrbit, ShopTicket, SignalDrop } from './OriginalPromos';
 import PaperCollagePromo from './PaperCollagePromo';
+import ReferencePromo from './ReferencePromo';
 import { GameAdmitTicket, ShopeeShoppingTicket } from './TicketPromos';
 import {
   CLASSIC_VIDEO_TEMPLATE,
@@ -304,10 +306,10 @@ const NEW_LAYOUTS = {
   'shopee-shopping-ticket': ShopeeShoppingTicket,
 };
 
-function PromoAudio({ props, soundtrack }) {
+function PromoAudio({ props, soundtrack, soundtrackFolder }) {
   const { durationInFrames } = useVideoConfig();
   if (props.muteAllAudio) return null;
-  const folder = `/video/soundtracks/${props.videoTemplate}`;
+  const folder = `${import.meta.env.BASE_URL}video/soundtracks/${soundtrackFolder ?? props.videoTemplate}`;
   const includesVoice = Boolean(props.enableNarration && props.narrationUrl);
   const musicVolume = props.bgmVolume * (includesVoice ? 0.72 : 1);
   const cueVolume = includesVoice ? 0.68 : 1;
@@ -331,24 +333,28 @@ function PromoAudio({ props, soundtrack }) {
         />
       )}
       {includesVoice && <Audio src={props.narrationUrl} volume={props.narrationVolume} />}
-      {props.enableSfx && cues.map(({ at, file, volume }) => (
-        <Sequence key={at} from={at} durationInFrames={30}>
-          <Audio src={`${folder}/${file}.wav`} volume={volume * cueVolume} />
-        </Sequence>
-      ))}
+      {props.enableSfx && cues.map(({ at, fraction, file, volume }) => {
+        const start = fraction === undefined ? at : Math.round(fraction * durationInFrames);
+        return (
+          <Sequence key={start} from={start} durationInFrames={30}>
+            <Audio src={`${folder}/${file}.wav`} volume={volume * cueVolume} />
+          </Sequence>
+        );
+      })}
     </>
   );
 }
 
 export default function PromoVideo(incomingProps) {
   const props = { ...DEFAULT_VIDEO_PROPS, ...DEFAULT_PURCHASE_TEXT, ...DEFAULT_STORE_TEXT, ...incomingProps };
-  const Layout = NEW_LAYOUTS[props.videoTemplate];
+  const template = VIDEO_TEMPLATES.find(({ id }) => id === props.videoTemplate);
+  const Layout = template?.storyStyle ? ReferencePromo : template?.animeTheme ? AnimePromo : NEW_LAYOUTS[props.videoTemplate];
   if (!Layout || props.videoTemplate === CLASSIC_VIDEO_TEMPLATE) return <JagoPromoVideo {...incomingProps} />;
-  const { soundtrack } = VIDEO_TEMPLATES.find(({ id }) => id === props.videoTemplate);
+  const { soundtrack, soundtrackFolder } = template;
   return (
     <>
-      <PromoAudio props={props} soundtrack={soundtrack} />
-      <Layout props={props} />
+      <PromoAudio props={props} soundtrack={soundtrack} soundtrackFolder={soundtrackFolder} />
+      <Layout props={props} template={template} />
     </>
   );
 }
