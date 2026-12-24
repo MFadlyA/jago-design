@@ -119,6 +119,8 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     setT4Data,
     t5Data,
     setT5Data,
+    psInfoData,
+    setPsInfoData,
     textRevisions,
     currentColors,
     artboardCssVars,
@@ -134,7 +136,8 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     t2Data, setT2Data,
     t3Data, setT3Data,
     t4Data, setT4Data,
-    t5Data, setT5Data
+    t5Data, setT5Data,
+    psInfoData, setPsInfoData
   };
 
   const {
@@ -167,12 +170,13 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
     t3Data,
     t4Data,
     t5Data,
+    psInfoData,
     showToast
   });
 
   const posterDraftKey = activeTemplate === 'template2' ? showcaseMode : activeTemplate;
   const isBundleShowcase = showcaseMode === 'showcaseBundle';
-  const activePoster = { template1: t1Data, template2: t2Data, template3: t3Data, template4: t4Data, template5: t5Data }[activeTemplate];
+  const activePoster = { template1: t1Data, template2: t2Data, template3: t3Data, template4: t4Data, template5: t5Data, psInfo: psInfoData }[activeTemplate];
 
   return (
     <div className="min-h-screen bg-[#0a0a0b] text-zinc-100 flex flex-col font-sans selection:bg-[#e5b85b] selection:text-zinc-950">
@@ -198,7 +202,7 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
         getTemplateFitZoom={(tmpl) =>
           getFitZoomForRatio(
             tmpl,
-            getTemplateAspectRatio(tmpl, { t1Data, t2Data, t3Data, t4Data, t5Data })
+            getTemplateAspectRatio(tmpl, templateData)
           )
         }
         setActiveSidebarTab={setActiveSidebarTab}
@@ -270,6 +274,8 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
             setT4Data={setT4Data}
             t5Data={t5Data}
             setT5Data={setT5Data}
+            psInfoData={psInfoData}
+            setPsInfoData={setPsInfoData}
             getActiveTemplateColors={getActiveTemplateColors}
             handleUpdateActiveTemplateColors={handleUpdateActiveTemplateColors}
             handleResetActiveTemplateColors={handleResetActiveTemplateColors}
@@ -299,6 +305,8 @@ function StudioWorkspace({ profile, isAdmin, onLogout, toastMessage, showToast, 
             setT4Data={setT4Data}
             t5Data={t5Data}
             setT5Data={setT5Data}
+            psInfoData={psInfoData}
+            setPsInfoData={setPsInfoData}
             posterRef={posterRef}
             activePrimaryDerived={activePrimaryDerived}
             currentColors={currentColors}

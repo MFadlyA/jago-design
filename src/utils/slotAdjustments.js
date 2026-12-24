@@ -58,6 +58,12 @@ export const getTemplateSlotOptions = (activeTemplate, bundleCount) => {
       { id: 'bg', template: 't5', type: 'bgOverlay', label: 'Background' }
     ];
   }
+  if (activeTemplate === 'psInfo') {
+    return [
+      { id: 'cover', template: 'psInfo', type: 'cover', label: 'Cover Game' },
+      { id: 'bg', template: 'psInfo', type: 'backdrop', label: 'Latar Belakang' }
+    ];
+  }
   return [];
 };
 
@@ -85,11 +91,27 @@ export const getSlotAdjustmentConfig = (
     t4Data,
     setT4Data,
     t5Data,
-    setT5Data
+    setT5Data,
+    psInfoData,
+    setPsInfoData
   }
 ) => {
   if (!selectedSlot) return null;
   const { template, type, index } = selectedSlot;
+
+  if (template === 'psInfo') {
+    const option = getTemplateSlotOptions('psInfo').find((slot) => slot.type === type);
+    if (!option) return null;
+    const { zoom, x, y, fit } = psInfoData[type];
+    return {
+      label: option.label,
+      zoom, x, y, fit,
+      onChange: (patch) => setPsInfoData((current) => ({
+        ...current,
+        [type]: { ...current[type], ...patch }
+      }))
+    };
+  }
 
   // --- TEMPLATE 1 ---
   if (template === 't1') {
@@ -406,12 +428,20 @@ export const applyImageToTemplateSlot = (
     t4Data,
     setT4Data,
     t5Data,
-    setT5Data
+    setT5Data,
+    setPsInfoData
   }
 ) => {
   if (!targetSlot) return;
 
-  if (targetSlot.template === 't1') {
+  if (targetSlot.template === 'psInfo') {
+    const { type } = targetSlot;
+    if (type !== 'cover' && type !== 'backdrop') return;
+    setPsInfoData((current) => ({
+      ...current,
+      [type]: { image: imageUrl, zoom: 1, x: 0, y: 0, fit: type === 'cover' ? 'contain' : 'cover' }
+    }));
+  } else if (targetSlot.template === 't1') {
     if (targetSlot.type === 'podium') {
       const updated = t1Data.podiumSlots.map((slot, i) =>
         i === targetSlot.index ? { ...slot, image: imageUrl, zoom: 1, x: 0, y: 0, fit: 'contain' } : slot

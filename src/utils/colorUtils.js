@@ -115,6 +115,10 @@ export const DEFAULT_TEMPLATE_COLORS = {
     cardGlow: { r: 91, g: 142, b: 224 },
     background: { r: 11, g: 18, b: 32 }
   },
+  psInfo: {
+    primary: { r: 221, g: 189, b: 123 },
+    background: { r: 12, g: 21, b: 38 }
+  },
   template3: {
     primary: { r: 223, g: 189, b: 112 }, // #dfbd70
     mesh: { r: 56, g: 189, b: 248 },     // #38bdf8 (Wireframe mesh accent)

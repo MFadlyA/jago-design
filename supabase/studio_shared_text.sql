@@ -10,7 +10,7 @@ create table if not exists public.studio_shared_text (
 alter table public.studio_shared_text
   drop constraint if exists studio_shared_text_template_key_check,
   add constraint studio_shared_text_template_key_check check (
-    template_key in ('template1', 'template2', 'showcaseBundle', 'showcasePs', 'template3', 'template4', 'template5', 'video')
+    template_key in ('template1', 'template2', 'showcaseBundle', 'showcasePs', 'template3', 'template4', 'template5', 'psInfo', 'video')
   );
 
 alter table public.studio_shared_text enable row level security;

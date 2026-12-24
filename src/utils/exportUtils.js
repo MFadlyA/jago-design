@@ -5,7 +5,7 @@
 /**
  * Generate standardized poster filename based on template and metadata
  */
-export const getPosterExportFilename = (activeTemplate, { showcaseMode, t1Data, t2Data, t3Data, t4Data, t5Data } = {}) => {
+export const getPosterExportFilename = (activeTemplate, { showcaseMode, t1Data, t2Data, t3Data, t4Data, t5Data, psInfoData } = {}) => {
   if (activeTemplate === 'template1') {
     const ratio = t1Data?.catalogRatio ? t1Data.catalogRatio.replace(':', 'x') : '3x4';
     return `JagoGames-Poster-Katalog-${ratio}`;
@@ -30,6 +30,11 @@ export const getPosterExportFilename = (activeTemplate, { showcaseMode, t1Data, 
     const title = t5Data?.gameTitle ? t5Data.gameTitle.replace(/\s+/g, '-') : 'Screenshots';
     const ratio = t5Data?.aspectRatio ? t5Data.aspectRatio.replace(':', 'x') : '1x1';
     return `JagoGames-Screenshots-${title}-${ratio}`;
+  }
+  if (activeTemplate === 'psInfo') {
+    const title = psInfoData?.gameTitle?.trim().replace(/[<>:"/\\|?*]/g, '').replace(/\s+/g, '-');
+    const ratio = (psInfoData?.aspectRatio || '1:1').replace(':', 'x');
+    return ['JagoGames-Info-PS', title, ratio].filter(Boolean).join('-');
   }
   return 'JagoGames-Poster';
 };

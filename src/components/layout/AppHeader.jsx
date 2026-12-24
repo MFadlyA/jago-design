@@ -4,6 +4,7 @@ import {
   Layers,
   HelpCircle,
   Cpu,
+  MonitorPlay,
   Camera,
   Film,
   Palette,
@@ -48,6 +49,14 @@ const TEMPLATE_TABS = [
     fallbackZoom: 0.74
   },
   {
+    id: 'psInfo',
+    icon: MonitorPlay,
+    shortLabel: 'Info PS',
+    fullLabel: 'Info PlayStation',
+    defaultSlot: { template: 'psInfo', type: 'cover' },
+    fallbackZoom: 0.74
+  },
+  {
     id: 'template5',
     icon: Camera,
     shortLabel: 'Galeri',
@@ -84,6 +93,7 @@ export default function AppHeader({
       ? { template: 't2', type: 'bundleCover', index: 0 }
       : defaultSlot);
     setZoom(getTemplateFitZoom ? getTemplateFitZoom(templateId) : fallbackZoom);
+    if (templateId === 'psInfo') setActiveSidebarTab('texts');
   };
 
   const isPosterMode = activeTemplate !== 'video' && activeTemplate !== 'admin';

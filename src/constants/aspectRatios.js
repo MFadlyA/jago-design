@@ -28,6 +28,9 @@ export const getTemplateAspectRatio = (activeTemplate, dataMap = {}) => {
   if (activeTemplate === 'template5') {
     return dataMap.t5Data?.aspectRatio || '1:1';
   }
+  if (activeTemplate === 'psInfo') {
+    return dataMap.psInfoData?.aspectRatio || '1:1';
+  }
   return '1:1';
 };
 

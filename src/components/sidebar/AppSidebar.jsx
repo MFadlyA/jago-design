@@ -24,11 +24,13 @@ import {
   Template5TextsControls
 } from '../SidebarTemplatesControls';
 import SidebarPresetsTab from './SidebarPresetsTab';
+import { PsInfoImagesControls, PsInfoTextsControls } from './PsInfoControls';
 
 const TEMPLATE_META = {
   template1: { name: 'Katalog 4 Game', hint: 'Atur rasio, cover game, dan teks katalog' },
   template3: { name: 'Q & A Info', hint: 'Kelola daftar pertanyaan dan informasi garansi' },
   template4: { name: 'Spesifikasi PC', hint: 'Atur spek minimum dan rekomendasi game' },
+  psInfo: { name: 'Info PlayStation', hint: 'Atur kompatibilitas konsol dan detail pembelian game' },
   template5: { name: 'Gameplay Galeri', hint: 'Tampilkan empat screenshot gameplay' }
 };
 
@@ -61,6 +63,8 @@ export default function AppSidebar({
   setT4Data,
   t5Data,
   setT5Data,
+  psInfoData,
+  setPsInfoData,
   getActiveTemplateColors,
   handleUpdateActiveTemplateColors,
   handleResetActiveTemplateColors,
@@ -188,6 +192,12 @@ export default function AppSidebar({
                 triggerSlotUpload={triggerSlotUpload}
                 showToast={showToast}
               />
+            ) : activeTemplate === 'psInfo' ? (
+              <PsInfoImagesControls
+                data={psInfoData}
+                setData={setPsInfoData}
+                triggerSlotUpload={triggerSlotUpload}
+              />
             ) : (
               <Template5ImagesControls
                 t5Data={t5Data}
@@ -236,6 +246,8 @@ export default function AppSidebar({
                 t4Data={t4Data}
                 setT4Data={setT4Data}
               />
+            ) : activeTemplate === 'psInfo' ? (
+              <PsInfoTextsControls data={psInfoData} setData={setPsInfoData} />
             ) : (
               <Template5TextsControls
                 t5Data={t5Data}
@@ -262,6 +274,8 @@ export default function AppSidebar({
             setT4Data={setT4Data}
             t5Data={t5Data}
             setT5Data={setT5Data}
+            psInfoData={psInfoData}
+            setPsInfoData={setPsInfoData}
             posterTheme={posterTheme}
             setPosterTheme={setPosterTheme}
             showParticles={showParticles}

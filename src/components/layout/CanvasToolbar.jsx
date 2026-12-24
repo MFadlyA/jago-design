@@ -21,14 +21,17 @@ export default function CanvasToolbar({
   t4Data,
   setT4Data,
   t5Data,
-  setT5Data
+  setT5Data,
+  psInfoData,
+  setPsInfoData
 }) {
   const currentRatio = getTemplateAspectRatio(activeTemplate, {
     t1Data,
     t2Data,
     t3Data,
     t4Data,
-    t5Data
+    t5Data,
+    psInfoData
   });
 
   const activeSpec = POSTER_ASPECT_RATIOS.find((r) => r.id === currentRatio);
@@ -52,6 +55,8 @@ export default function CanvasToolbar({
       setT4Data((prev) => ({ ...prev, aspectRatio: ratio }));
     } else if (activeTemplate === 'template5' && setT5Data) {
       setT5Data((prev) => ({ ...prev, aspectRatio: ratio }));
+    } else if (activeTemplate === 'psInfo') {
+      setPsInfoData((current) => ({ ...current, aspectRatio: ratio }));
     }
     setZoom(getFitZoomForRatio(activeTemplate, ratio));
   };

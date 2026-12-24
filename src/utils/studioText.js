@@ -1,4 +1,6 @@
 import { MIN_BUNDLE_GAMES, MAX_BUNDLE_GAMES } from '../constants/templateDefaults';
+import { PS_INFO_TEXT_FIELDS } from '../constants/psInfo';
+import { PLAYSTATION_LABELS } from '../constants/showcasePlatforms';
 import { VIDEO_SCRIPT_FIELDS } from '../video/videoTemplates';
 
 const RIBBON = ['ribbonLine1', 'ribbonLine2'];
@@ -31,6 +33,7 @@ const TEXT_FIELDS = {
     fields: ['mainTitle', 'subTitle', 'gameTitle', 'footerBadge', ...RIBBON],
     groups: { screenshots: ['title'] }
   },
+  psInfo: { fields: PS_INFO_TEXT_FIELDS.map(({ key }) => key) },
   video: {
     fields: [
       'badgeTop', 'headline', 'readyStockLine1', 'readyStockLine2', 'gameTitle', 'gameSubtitle', 'genre', 'ctaText',
@@ -44,6 +47,12 @@ const pickText = (source, fields) => Object.fromEntries(
   fields.filter((field) => typeof source?.[field] === 'string').map((field) => [field, source[field]])
 );
 
+const pickPsPlatforms = (source) => Object.fromEntries(
+  Object.keys(PLAYSTATION_LABELS)
+    .filter((key) => typeof source?.[key] === 'boolean')
+    .map((key) => [key, source[key]])
+);
+
 export function collectStudioText(template, data) {
   const { fields, groups = {} } = TEXT_FIELDS[template];
   const content = pickText(data, fields);
@@ -54,6 +63,7 @@ export function collectStudioText(template, data) {
   }
   if (template === 'template3') content.qas = data.qas.map((item) => pickText(item, QA));
   if (template === 'showcaseBundle') content.bundleCount = data.bundleCount;
+  if (template === 'psInfo') content.platforms = pickPsPlatforms(data.platforms);
   if (template === 'video') {
     for (const script of VIDEO_SCRIPT_FIELDS) content[script] = data[script] ?? null;
   }
@@ -64,6 +74,9 @@ export function restoreStudioText(template, defaults, content) {
   if (!content) return defaults;
   const { fields, groups = {} } = TEXT_FIELDS[template];
   const restored = { ...defaults, ...pickText(content, fields) };
+  if (template === 'psInfo') {
+    restored.platforms = { ...defaults.platforms, ...pickPsPlatforms(content.platforms) };
+  }
   for (const [key, groupFields] of Object.entries(groups)) {
     if (Array.isArray(defaults[key])) {
       if (Array.isArray(content[key])) {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { INITIAL_PS_INFO } from '../constants/psInfo';
 import {
   INITIAL_TEMPLATE_1,
   INITIAL_TEMPLATE_2,
@@ -25,7 +26,7 @@ const SHOWCASE_DEFAULTS = {
 };
 
 export function useTemplateState(savedText = {}) {
-  const [activeTemplate, setActiveTemplate] = useState('template1'); // 'template1' | 'template2' | 'template3' | 'template4' | 'template5'
+  const [activeTemplate, setActiveTemplate] = useState('template1');
   const [posterTheme, setPosterTheme] = useState('calm'); // 'calm' | 'classic'
   const [t1Data, setT1Data, t1Revision] = useSharedTemplateState('template1', INITIAL_TEMPLATE_1, savedText.template1);
   const [singleShowcase, setSingleShowcase, singleRevision] = useSharedTemplateState('template2', INITIAL_TEMPLATE_2, savedText.template2);
@@ -35,6 +36,7 @@ export function useTemplateState(savedText = {}) {
   const [t3Data, setT3Data, t3Revision] = useSharedTemplateState('template3', INITIAL_TEMPLATE_3, savedText.template3);
   const [t4Data, setT4Data, t4Revision] = useSharedTemplateState('template4', INITIAL_TEMPLATE_4, savedText.template4);
   const [t5Data, setT5Data, t5Revision] = useSharedTemplateState('template5', INITIAL_TEMPLATE_5, savedText.template5);
+  const [psInfoData, setPsInfoData, psInfoRevision] = useSharedTemplateState('psInfo', INITIAL_PS_INFO, savedText.psInfo);
   const showcaseData = { template2: singleShowcase, showcaseBundle: bundleShowcase, showcasePs: psShowcase };
   const t2Data = showcaseData[showcaseMode];
   const setT2Data = { template2: setSingleShowcase, showcaseBundle: setBundleShowcase, showcasePs: setPsShowcase }[showcaseMode];
@@ -46,6 +48,7 @@ export function useTemplateState(savedText = {}) {
     if (activeTemplate === 'template3') return t3Data.colors || DEFAULT_TEMPLATE_COLORS.template3;
     if (activeTemplate === 'template4') return t4Data.colors || DEFAULT_TEMPLATE_COLORS.template4;
     if (activeTemplate === 'template5') return t5Data.colors || DEFAULT_TEMPLATE_COLORS.template5;
+    if (activeTemplate === 'psInfo') return psInfoData.colors;
     return DEFAULT_TEMPLATE_COLORS.template1;
   };
 
@@ -63,6 +66,8 @@ export function useTemplateState(savedText = {}) {
       setT4Data((prev) => ({ ...prev, colors: newColors }));
     } else if (activeTemplate === 'template5') {
       setT5Data((prev) => ({ ...prev, colors: newColors }));
+    } else if (activeTemplate === 'psInfo') {
+      setPsInfoData((current) => ({ ...current, colors: newColors }));
     }
   };
 
@@ -79,6 +84,7 @@ export function useTemplateState(savedText = {}) {
     else if (activeTemplate === 'template3') setT3Data(INITIAL_TEMPLATE_3);
     else if (activeTemplate === 'template4') setT4Data(INITIAL_TEMPLATE_4);
     else if (activeTemplate === 'template5') setT5Data(INITIAL_TEMPLATE_5);
+    else if (activeTemplate === 'psInfo') setPsInfoData(INITIAL_PS_INFO);
     if (showToast) {
       showToast('Template dikembalikan ke pengaturan awal');
     }
@@ -107,6 +113,8 @@ export function useTemplateState(savedText = {}) {
     setT4Data,
     t5Data,
     setT5Data,
+    psInfoData,
+    setPsInfoData,
     textRevisions: {
       template1: t1Revision,
       template2: singleRevision,
@@ -114,7 +122,8 @@ export function useTemplateState(savedText = {}) {
       showcasePs: psRevision,
       template3: t3Revision,
       template4: t4Revision,
-      template5: t5Revision
+      template5: t5Revision,
+      psInfo: psInfoRevision
     },
     currentColors,
     artboardCssVars,

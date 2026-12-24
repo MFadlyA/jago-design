@@ -3,6 +3,7 @@ import CanvasToolbar from './CanvasToolbar';
 import Template1Catalog from '../templates/Template1Catalog';
 import Template2Showcase from '../templates/Template2Showcase';
 import TemplatePsShowcase from '../templates/TemplatePsShowcase';
+import TemplatePsInfo from '../templates/TemplatePsInfo';
 import Template3QA from '../Template3QA';
 import Template4Requirements from '../Template4Requirements';
 import Template5Screenshots from '../Template5Screenshots';
@@ -27,6 +28,8 @@ export default function PosterCanvas({
   setT4Data,
   t5Data,
   setT5Data,
+  psInfoData,
+  setPsInfoData,
   posterRef,
   activePrimaryDerived,
   currentColors,
@@ -56,6 +59,8 @@ export default function PosterCanvas({
         setT4Data={setT4Data}
         t5Data={t5Data}
         setT5Data={setT5Data}
+        psInfoData={psInfoData}
+        setPsInfoData={setPsInfoData}
       />
 
       {/* SCALABLE POSTER ARTBOARD */}
@@ -114,6 +119,14 @@ export default function PosterCanvas({
             setSelectedSlot={setSelectedSlot}
             JagoGamesCrestLogo={JagoGamesCrestLogo}
             ReadyStockRibbon={ReadyStockRibbon}
+          />
+        ) : activeTemplate === 'psInfo' ? (
+          <TemplatePsInfo
+            data={psInfoData}
+            posterRef={posterRef}
+            primaryDerived={activePrimaryDerived}
+            showParticles={showParticles}
+            triggerSlotUpload={triggerSlotUpload}
           />
         ) : (
           <Template5Screenshots

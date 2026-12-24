@@ -2,6 +2,7 @@ import React from 'react';
 import { Upload } from 'lucide-react';
 import TemplateColorControls from '../TemplateColorControls';
 import { TemplateThemeStyleSelector } from '../SidebarTemplatesControls';
+import { INITIAL_PS_INFO } from '../../constants/psInfo';
 
 export default function SidebarPresetsTab({
   activeTemplate,
@@ -18,6 +19,8 @@ export default function SidebarPresetsTab({
   setT4Data,
   t5Data,
   setT5Data,
+  psInfoData,
+  setPsInfoData,
   posterTheme,
   setPosterTheme,
   showParticles,
@@ -25,14 +28,19 @@ export default function SidebarPresetsTab({
   triggerSlotUpload,
   showToast
 }) {
-  const hasCustomBg =
+  const hasCustomBg = activeTemplate === 'psInfo' ? psInfoData.backdrop.image : (
     t1Data.customBgOverlay ||
     t2Data.customBgOverlay ||
     t3Data.customBgOverlay ||
     t4Data.customBgOverlay ||
-    t5Data.customBgOverlay;
+    t5Data.customBgOverlay
+  );
 
   const handleUploadBg = () => {
+    if (activeTemplate === 'psInfo') {
+      triggerSlotUpload({ template: 'psInfo', type: 'backdrop' });
+      return;
+    }
     let t = 't1';
     if (activeTemplate === 'template2') t = 't2';
     else if (activeTemplate === 'template3') t = 't3';
@@ -47,6 +55,7 @@ export default function SidebarPresetsTab({
     else if (activeTemplate === 'template3') setT3Data({ ...t3Data, customBgOverlay: null });
     else if (activeTemplate === 'template4') setT4Data({ ...t4Data, customBgOverlay: null });
     else if (activeTemplate === 'template5') setT5Data({ ...t5Data, customBgOverlay: null });
+    else if (activeTemplate === 'psInfo') setPsInfoData((current) => ({ ...current, backdrop: INITIAL_PS_INFO.backdrop }));
     showToast('Background kustom dihapus');
   };
 
