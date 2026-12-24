@@ -30,7 +30,7 @@ const TEXT_FIELDS = {
     groups: { minimum: SPECS, recommended: SPECS }
   },
   template5: {
-    fields: ['mainTitle', 'subTitle', 'gameTitle', 'footerBadge', ...RIBBON],
+    fields: ['mainTitle', 'subTitle', 'gameTitle', 'footerBadge', 'footerBrand', ...RIBBON],
     groups: { screenshots: ['title'] }
   },
   psInfo: { fields: PS_INFO_TEXT_FIELDS.map(({ key }) => key) },

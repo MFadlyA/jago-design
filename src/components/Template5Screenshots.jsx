@@ -173,6 +173,22 @@ export default function Template5Screenshots({
   const bgRgb = t5Data.colors?.background || { r: 9, g: 13, b: 22 };
   const bgHex = rgbToHex(bgRgb.r, bgRgb.g, bgRgb.b);
 
+  const footerBrand = (
+    <span
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      role="textbox"
+      aria-label="Teks Merek di Footer"
+      onBlur={(event) => {
+        const footerBrand = event.currentTarget.textContent;
+        setT5Data((data) => ({ ...data, footerBrand }));
+      }}
+      className={`min-w-0 font-extrabold text-amber-300 tracking-widest uppercase outline-none cursor-text [overflow-wrap:anywhere] focus-visible:ring-1 focus-visible:ring-amber-400 ${isPanoramic ? 'block text-[10px] pl-6' : 'text-right'}`}
+    >
+      {t5Data.footerBrand}
+    </span>
+  );
+
   const renderScreenshots = () =>
     t5Data.screenshots.map((slot, idx) => (
       <ScreenshotSlotCard
@@ -368,9 +384,7 @@ export default function Template5Screenshots({
                     {t5Data.footerBadge}
                   </span>
                 </div>
-                <span className="font-extrabold text-amber-300 tracking-widest uppercase block text-[10px] pl-6">
-                  JAGO GAMES STUDIO PC ULTRA
-                </span>
+                {footerBrand}
               </div>
             </div>
 
@@ -484,7 +498,7 @@ export default function Template5Screenshots({
 
             {/* ROW 3: FOOTER WATERMARK / BADGE */}
             <div
-              className={`${cfg.footerClass} rounded-xl flex items-center justify-between transition ${
+              className={`${cfg.footerClass} rounded-xl flex items-center justify-between gap-3 transition ${
                 isRetro
                   ? 'bg-slate-950/90 text-amber-300 border border-slate-900 font-mono shadow-md'
                   : 'bg-slate-950/85 border text-slate-200 shadow-xl'
@@ -505,9 +519,7 @@ export default function Template5Screenshots({
                 </span>
               </div>
 
-              <span className="font-extrabold text-amber-300 tracking-widest uppercase">
-                JAGO GAMES STUDIO PC ULTRA
-              </span>
+              {footerBrand}
             </div>
           </>
         )}

@@ -177,7 +177,8 @@ export const INITIAL_TEMPLATE_5 = {
       fit: 'contain'
     }
   ],
-  footerBadge: '100% REAL GAMEPLAY GRAPHICS • CAPTURED ON PC ULTRA 4K'
+  footerBadge: '100% REAL GAMEPLAY GRAPHICS • CAPTURED ON PC ULTRA 4K',
+  footerBrand: 'JAGO GAMES STUDIO PC ULTRA'
 };
 
 // Preset Spesifikasi untuk Game Populer

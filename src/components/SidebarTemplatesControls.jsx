@@ -755,6 +755,18 @@ export const Template5TextsControls = ({ t5Data, setT5Data }) => (
         className={INPUT_CLASS}
       />
     </div>
+    <label className="block">
+      <span className="text-[11px] text-zinc-400 block mb-1">Teks Merek di Footer</span>
+      <input
+        type="text"
+        value={t5Data.footerBrand}
+        onChange={(event) => {
+          const footerBrand = event.target.value;
+          setT5Data((data) => ({ ...data, footerBrand }));
+        }}
+        className={INPUT_CLASS}
+      />
+    </label>
   </section>
 );
 
